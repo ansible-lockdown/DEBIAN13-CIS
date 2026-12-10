@@ -108,36 +108,40 @@
       when: "deb13cis_sshd_allow_users | length > 0"
       ansible.builtin.lineinfile:
         path: "{{ deb13cis_sshd_config_file }}"
-        regexp: "^AllowUsers"
+        regexp: '(?i)^AllowUsers\b'
         line: AllowUsers {{ deb13cis_sshd_allow_users }}
-        insertbefore: ^(Include|Match)
+        insertbefore: '(?i)^\s*(Include|Match)\s'
+        firstmatch: true
       notify: Restart sshd
 
     - name: "5.1.4 | PATCH | Ensure sshd access is configured | Add line to sshd_config for allow groups"
       when: "deb13cis_sshd_allow_groups | length > 0"
       ansible.builtin.lineinfile:
         path: "{{ deb13cis_sshd_config_file }}"
-        regexp: "^AllowGroups"
+        regexp: '(?i)^AllowGroups\b'
         line: AllowGroups {{ deb13cis_sshd_allow_groups }}
-        insertbefore: ^(Include|Match)
+        insertbefore: '(?i)^\s*(Include|Match)\s'
+        firstmatch: true
       notify: Restart sshd
 
     - name: "5.1.4 | PATCH | Ensure sshd access is configured | Add line to sshd_config for deny users"
       when: "deb13cis_sshd_deny_users | length > 0"
       ansible.builtin.lineinfile:
         path: "{{ deb13cis_sshd_config_file }}"
-        regexp: "^DenyUsers"
+        regexp: '(?i)^DenyUsers\b'
         line: DenyUsers {{ deb13cis_sshd_deny_users }}
-        insertbefore: ^(Include|Match)
+        insertbefore: '(?i)^\s*(Include|Match)\s'
+        firstmatch: true
       notify: Restart sshd
 
     - name: "5.1.4 | PATCH | Ensure sshd access is configured | Add line to sshd_config for deny groups"
       when: "deb13cis_sshd_deny_groups | length > 0"
       ansible.builtin.lineinfile:
         path: "{{ deb13cis_sshd_config_file }}"
-        regexp: "^DenyGroups"
+        regexp: '(?i)^DenyGroups\b'
         line: DenyGroups {{ deb13cis_sshd_deny_groups }}
-        insertbefore: ^(Include|Match)
+        insertbefore: '(?i)^\s*(Include|Match)\s'
+        firstmatch: true
       notify: Restart sshd
 
 - name: "5.1.5 | PATCH | Ensure sshd Banner is configured"
@@ -157,9 +161,10 @@
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)\s*Banner.*$
+    regexp: '(?i)^Banner\b'
     line: Banner /etc/issue.net
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
 
 - name: "5.1.6 | PATCH | Ensure sshd Ciphers are configured"
   when: deb13cis_rule_5_1_6
@@ -182,7 +187,8 @@
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
-      failed_when: false
+      failed_when: discovered_loaded_ciphers.rc not in [ 0, 1 ]
+      check_mode: false
       register: discovered_loaded_ciphers
 
     - name: "5.1.6 | AUDIT| Ensure sshd Ciphers are configured | Check state"
@@ -222,17 +228,20 @@
     - name: "5.1.7 | PATCH | Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured | Add line in sshd_config for ClientAliveInterval"
       ansible.builtin.lineinfile:
         path: "{{ deb13cis_sshd_config_file }}"
-        regexp: '^ClientAliveInterval'
+        regexp: '(?i)^ClientAliveInterval\b'
         line: "ClientAliveInterval {{ deb13cis_sshd_client_alive_interval }}"
         validate: sshd -t -f %s
+        insertbefore: '(?i)^\s*(Include|Match)\s'
+        firstmatch: true
 
     - name: "5.1.7 | PATCH | Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured | Ensure SSH ClientAliveCountMax set to <= 3"
       ansible.builtin.lineinfile:
         path: "{{ deb13cis_sshd_config_file }}"
-        regexp: '^ClientAliveCountMax'
+        regexp: '(?i)^ClientAliveCountMax\b'
         line: "ClientAliveCountMax {{ deb13cis_sshd_client_alive_count_max }}"
         validate: sshd -t -f %s
-        insertbefore: ^(Include|Match)
+        insertbefore: '(?i)^\s*(Include|Match)\s'
+        firstmatch: true
 
 - name: "5.1.8 | PATCH | Ensure sshd DisableForwarding is enabled"
   when: deb13cis_rule_5_1_8
@@ -244,25 +253,21 @@
     - sshd
     - NIST800-53R5_CM-7
     - rule_5.1.8
+  notify: Restart sshd
   block:
-    - name: "5.1.8 | PATCH | Ensure sshd DisableForwarding is enabled"
-      ansible.builtin.replace:
-        path: "{{ deb13cis_sshd_config_file }}"
-        regexp: (?i)^(#?)\s*DisableForwarding (no|false)
-        replace: 'DisableForwarding yes'
-        validate: sshd -t -f %s
-
     - name: "5.1.8 | PATCH | Ensure sshd DisableForwarding is enabled"
       ansible.builtin.lineinfile:
         path: "{{ deb13cis_sshd_config_file }}"
+        regexp: '(?i)^DisableForwarding\b'
         line: 'DisableForwarding yes'
         validate: sshd -t -f %s
-        insertbefore: ^Include
+        insertbefore: '(?i)^\s*(Include|Match)\s'
+        firstmatch: true
 
     - name: "5.1.8 | PATCH | Ensure sshd DisableForwarding is enabled | ensure x11 disabled"
       ansible.builtin.replace:
         path: "{{ deb13cis_sshd_config_file }}"
-        regexp: (?i)^\s*X11Forwarding\s*(yes|no)
+        regexp: '(?i)^X11Forwarding\s+(yes|no)\b'
         replace: '# X11Forwarding no'
         validate: sshd -t -f %s
 
@@ -271,16 +276,18 @@
   tags:
     - level2-server
     - level1-workstation
+    - automated
     - patch
     - sshd
     - NIST800-53R5_CM-6
     - rule_5.1.9
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: (?i)^(#?)\s*GSSAPIAuthentication
+    regexp: '(?i)^GSSAPIAuthentication\b'
     line: GSSAPIAuthentication no
     validate: sshd -t -f %s
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.10 | PATCH | Ensure sshd HostbasedAuthentication is disabled"
@@ -295,10 +302,11 @@
     - rule_5.1.10
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)HostbasedAuthentication
+    regexp: '(?i)^HostbasedAuthentication\b'
     line: 'HostbasedAuthentication no'
     validate: sshd -t -f %s
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.11 | PATCH | Ensure sshd IgnoreRhosts is enabled"
@@ -317,10 +325,11 @@
     - rule_5.1.11
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)IgnoreRhosts .*$
+    regexp: '(?i)^IgnoreRhosts\b'
     line: 'IgnoreRhosts yes'
     validate: sshd -t -f %s
-    insertbefore: ^Include
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 ## Changed  order as affetcng same controls
@@ -339,9 +348,10 @@
     - rule_5.1.13
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: (?i)^(#?)\s*KexAlgorithms.*$
+    regexp: '(?i)^KexAlgorithms\b'
     line: "KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,{{ deb13cis_sshd_kex_algorithms | join(',') }}"
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
     validate: 'sshd -t -f %s'
   notify: Restart sshd
   register: discovered_kex_ssh_updated
@@ -361,9 +371,10 @@
     - rule_5.1.12
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: (?i)^(#?)\s*KexAlgorithms.*$
+    regexp: '(?i)^KexAlgorithms\b'
     line: "KexAlgorithms {{ deb13cis_sshd_kex_algorithms | join(',') }}"
-    insertbefore: '^Include'
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
     validate: 'sshd -t -f %s'
   notify: Restart sshd
 
@@ -379,10 +390,11 @@
     - rule_5.1.14
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)LoginGraceTime
+    regexp: '(?i)^LoginGraceTime\b'
     line: "LoginGraceTime {{ deb13cis_sshd_login_grace_time }}"
     validate: sshd -t -f %s
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.15 | PATCH | Ensure sshd LogLevel is configured"
@@ -399,9 +411,11 @@
     - rule_5.1.15
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)LogLevel
+    regexp: '(?i)^LogLevel\b'
     line: "LogLevel {{ deb13cis_sshd_log_level }}"
     validate: sshd -t -f %s
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.16 | PATCH | Ensure sshd MACs are configured"
@@ -421,9 +435,10 @@
     - rule_5.1.16
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: (?i)^(#?)\s*MACs
+    regexp: '(?i)^MACs\b'
     line: "MACs -{{ deb13cis_sshd_weak_macs | join(',') }}"
-    insertbefore: ^Include
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
     validate: 'sshd -t -f %s'
   notify: Restart sshd
 
@@ -439,10 +454,11 @@
     - rule_5.1.17
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: '^(#)?MaxAuthTries \d'
+    regexp: '(?i)^MaxAuthTries\b'
     line: "MaxAuthTries {{ deb13cis_sshd_max_auth_tries }}"
     validate: sshd -t -f %s
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.18 | PATCH | Ensure sshd MaxSessions is configured"
@@ -461,10 +477,11 @@
     - rule_5.1.18
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)MaxSessions
+    regexp: '(?i)^MaxSessions\b'
     line: "MaxSessions {{ deb13cis_sshd_max_sessions }}"
     validate: sshd -t -f %s
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.19 | PATCH | Ensure sshd MaxStartups is configured"
@@ -483,10 +500,11 @@
     - rule_5.1.19
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: (?i)MaxStartups
+    regexp: '(?i)^MaxStartups\b'
     line: "MaxStartups {{ deb13cis_sshd_maxstartups }}"
     validate: sshd -t -f %s
-    insertbefore: ^Include
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.20 | PATCH | Ensure sshd PermitEmptyPasswords is disabled"
@@ -501,10 +519,11 @@
     - rule_5.1.20
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)PermitEmptyPasswords
+    regexp: '(?i)^PermitEmptyPasswords\b'
     line: 'PermitEmptyPasswords no'
     validate: sshd -t -f %s
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.21 | PATCH | Ensure sshd PermitRootLogin is disabled"
@@ -519,10 +538,11 @@
     - rule_5.1.21
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)PermitRootLogin
+    regexp: '(?i)^PermitRootLogin\b'
     line: 'PermitRootLogin no'
     validate: sshd -t -f %s
-    insertbefore: ^(Include|Match)
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.22 | PATCH | Ensure sshd PermitUserEnvironment is disabled"
@@ -541,10 +561,11 @@
     - rule_5.1.22
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)PermitUserEnvironment
+    regexp: '(?i)^PermitUserEnvironment\b'
     line: 'PermitUserEnvironment no'
     validate: sshd -t -f %s
-    insertbefore: ^Include
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd
 
 - name: "5.1.23 | PATCH | Ensure sshd UsePAM is enabled"
@@ -563,8 +584,9 @@
     - rule_5.1.23
   ansible.builtin.lineinfile:
     path: "{{ deb13cis_sshd_config_file }}"
-    regexp: ^(#?)UsePAM
+    regexp: '(?i)^UsePAM\b'
     line: 'UsePAM yes'
     validate: sshd -t -f %s
-    insertbefore: ^Include
+    insertbefore: '(?i)^\s*(Include|Match)\s'
+    firstmatch: true
   notify: Restart sshd

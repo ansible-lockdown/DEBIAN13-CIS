@@ -28,6 +28,29 @@
       ansible.builtin.set_fact:
         grub2_path: /etc/grub2-efi.cfg
 
+- name: "PRELIM | AUDIT | Discover Interactive UID_MIN and UID_MAX from /etc/login.defs"
+  when: deb13cis_discover_int_uid
+  tags: always
+  block:
+    - name: "PRELIM | AUDIT | Capture UID_MIN from /etc/login.defs"
+      ansible.builtin.command: awk '/^UID_MIN/ {print $2}' /etc/login.defs
+      changed_when: false
+      failed_when: prelim_uid_min_id.rc not in [ 0, 2 ]
+      check_mode: false
+      register: prelim_uid_min_id
+
+    - name: "PRELIM | AUDIT | Capture UID_MAX from /etc/login.defs"
+      ansible.builtin.command: awk '/^UID_MAX/ {print $2}' /etc/login.defs
+      changed_when: false
+      failed_when: prelim_uid_max_id.rc not in [ 0, 2 ]
+      check_mode: false
+      register: prelim_uid_max_id
+
+    - name: "PRELIM | AUDIT | Set facts for interactive UID/GID ranges"
+      ansible.builtin.set_fact:
+        prelim_min_int_uid: "{{ prelim_uid_min_id.stdout | default(prelim_min_int_uid, true) }}"
+        prelim_max_int_uid: "{{ prelim_uid_max_id.stdout | default(prelim_max_int_uid, true) }}"
+
 - name: "PRELIM | Include pre-remediation audit tasks"
   when: run_audit or audit_only
   tags: run_audit
@@ -43,6 +66,7 @@
     executable: "{{ deb13cis_shell_executable }}"
   changed_when: false
   failed_when: prelim_snap_pkg_mgr.rc not in [ 0, 1 ]
+  check_mode: false
   register: prelim_snap_pkg_mgr
 
 - name: "PRELIM | AUDIT | Register if squashfs is built into the kernel"
@@ -55,6 +79,7 @@
     executable: "{{ deb13cis_shell_executable }}"
   changed_when: false
   failed_when: prelim_squashfs_builtin.rc not in [ 0, 1 ]
+  check_mode: false
   register: prelim_squashfs_builtin
 
 - name: "PRELIM | AUDIT | Interactive Users"
@@ -125,13 +150,32 @@
       check_mode: false
       register: prelim_mount_output
 
+    - name: PRELIM | AUDIT | Section 1.1 | Retrieve mount options - read fstab entries
+      ansible.builtin.command:
+        cmd: awk '$1 !~ /^#/ && NF >= 4 {print $1, $2, $3, $4, $5 + 0, $6 + 0}' /etc/fstab
+        removes: /etc/fstab
+      changed_when: false
+      check_mode: false
+      register: prelim_fstab_entries
+
     - name: PRELIM | AUDIT | Section 1.1 | Retrieve mount options - build fact # This is inherited and used in mountpoints tasks
       ansible.builtin.set_fact:
         prelim_mount_point_fs_and_options: >-
+          {%- set fstab = {} -%}
+          {%- for line in prelim_fstab_entries.stdout_lines | default([]) -%}
+          {%- set f = line.split() -%}
+          {%- set _ = fstab.update({f[1]: {'src': f[0], 'fs_type': f[2], 'options': f[3].split(','), 'dump': f[4], 'passno': f[5]}}) -%}
+          {%- endfor -%}
           {%- set prelim_mount_point_fs_and_options = {} -%}
           {%- for line in prelim_mount_output.stdout_lines -%}
           {%- set fields = line.split() -%}
-          {%- set _ = prelim_mount_point_fs_and_options.update({fields[1]: {'src': fields[0], 'fs_type': fields[2], 'original_options': fields[3][1:-1].split(','), 'options': fields[3][1:-1].split(',')}}) -%}
+          {%- set kernel_options = fields[3][1:-1].split(',') -%}
+          {%- if fields[1] in fstab -%}
+          {%- set entry = fstab[fields[1]] -%}
+          {%- set _ = prelim_mount_point_fs_and_options.update({fields[1]: {'src': entry['src'], 'fs_type': entry['fs_type'], 'dump': entry['dump'], 'passno': entry['passno'], 'original_options': kernel_options | intersect(entry['options']), 'options': entry['options']}}) -%}
+          {%- else -%}
+          {%- set _ = prelim_mount_point_fs_and_options.update({fields[1]: {'src': fields[0], 'fs_type': fields[2], 'dump': '0', 'passno': '0', 'original_options': kernel_options, 'options': kernel_options}}) -%}
+          {%- endif -%}
           {%- endfor -%}
           {{ prelim_mount_point_fs_and_options }}
 
@@ -193,8 +237,9 @@
       when: prelim_wireless_adapters.stdout | length > 0
       ansible.builtin.shell: |
         set -o pipefail
-        for driverdir in $(find /sys/class/net/*/ -type d -name wireless | xargs -0 dirname);
-          do basename "$(readlink -f "$driverdir"/device/driver/module)";
+        for l_dir in $(find /sys/class/net/*/ -type d -name wireless); do
+          l_mod="$(readlink -e "$(dirname "$l_dir")"/device/driver/module)" || continue
+          basename "$l_mod"
         done | sort -u
       args:
         executable: "{{ deb13cis_shell_executable }}"
@@ -267,19 +312,24 @@
     - users
   ansible.builtin.shell: |
     set -o pipefail
-    cat /etc/passwd | awk -F: '($3 == 0 && $1 != "root") {i++;print $1 } END {exit i}'
+    awk -F: '($3 == 0 && $1 != "root") {print $1}' /etc/passwd
   args:
     executable: "{{ deb13cis_shell_executable }}"
   changed_when: false
-  failed_when: false
   check_mode: false
   register: prelim_uid_zero_accounts_except_root
 
 - name: "PRELIM | AUDIT | Discover if auditd is immutable"
+  when: not system_is_container
   tags: always
-  ansible.builtin.command: grep -c "^-e 2" /etc/audit/rules.d/99_auditd.rules
+  ansible.builtin.shell: |
+    set -o pipefail
+    auditctl -s 2>/dev/null | grep -c '^enabled 2$'
+  args:
+    executable: "{{ deb13cis_shell_executable }}"
   changed_when: false
-  failed_when: prelim_auditd_immutable_check.rc not in [ 0, 1, 2 ]
+  failed_when: prelim_auditd_immutable_check.rc not in [ 0, 1 ]
+  check_mode: false
   register: prelim_auditd_immutable_check
 
 - name: "PRELIM | PATCH | Create journald config directory"
@@ -315,6 +365,7 @@
       deb13cis_rule_6_2_4_2 or
       deb13cis_rule_6_2_4_3 or
       deb13cis_rule_6_2_4_4
+    - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags: always
   ansible.builtin.shell: |
     set -o pipefail
@@ -345,42 +396,13 @@
     patterns: '*.conf,*.rules'
   register: prelim_auditd_conf_files
 
-- name: "PRELIM | AUDIT | Discover Interactive UID MIN and MIN from logins.def"
-  when: deb13cis_discover_int_uid
-  tags: always
-  block:
-    - name: "PRELIM | AUDIT | Capture UID_MIN information from logins.def"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -w "^UID_MIN" /etc/login.defs | awk '{print $NF}'
-      args:
-        executable: "{{ deb13cis_shell_executable }}"
-      changed_when: false
-      check_mode: false
-      register: prelim_uid_min_id
-
-    - name: "PRELIM | AUDIT | Capture UID_MAX information from logins.def"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -w "^UID_MAX" /etc/login.defs | awk '{print $NF}'
-      args:
-        executable: "{{ deb13cis_shell_executable }}"
-      changed_when: false
-      check_mode: false
-      register: prelim_uid_max_id
-
-    - name: "PRELIM | AUDIT | Set facts for interactive uid/gid"
-      ansible.builtin.set_fact:
-        prelim_min_int_uid: "{{ prelim_uid_min_id.stdout }}"
-        prelim_max_int_uid: "{{ prelim_uid_max_id.stdout }}"
-
 - name: "PRELIM | AUDIT | Gather the package facts after prelim"
   tags: always
   ansible.builtin.package_facts:
     manager: auto
 
 - name: "Optional | AUDIT | Check if UAS kernel module is running"
-  when: deb13cis_rule_1_1_1_9
+  when: deb13cis_rule_1_1_1_10
   tags: always
   ansible.builtin.shell: |
     set -o pipefail
@@ -388,28 +410,27 @@
   args:
     executable: "{{ deb13cis_shell_executable }}"
   changed_when: false
-  failed_when: false
-  ignore_errors: true
+  failed_when: discovered_uas_status.rc not in [ 0, 1 ]
   check_mode: false
   register: discovered_uas_status
 
 - name: "Optional | PATCH | Remove UAS kernel module if running and not allowed"
   when:
-    - deb13cis_rule_1_1_1_9
+    - deb13cis_rule_1_1_1_10
     - discovered_uas_status.rc == 0
     - deb13cis_uas_remove
   tags:
     - level1-server
     - level2-workstation
     - patch
-    - rule_1.1.1.9
+    - rule_1.1.1.10
   notify: Update_Initramfs
   block:
     - name: "Optional | PATCH | Set UAS config"
       ansible.builtin.lineinfile:
         path: /etc/modprobe.d/uas.conf
         regexp: '^install uas'
-        line: 'install uas /bin/true'
+        line: 'install uas /bin/false'
         create: true
         mode: 'u-x,go-rwx'
 
@@ -427,3 +448,14 @@
       community.general.modprobe:
         name: uas
         state: absent
+      failed_when:
+        - discovered_uas_unload is failed
+        - discovered_uas_unload.stderr | default('') is not search('in use|builtin')
+      register: discovered_uas_unload
+
+    - name: "Optional | PATCH | Reboot required while uas is in use"
+      when:
+        - not system_is_container
+        - discovered_uas_unload.stderr | default('') is search('in use')
+      ansible.builtin.set_fact:
+        change_requires_reboot: true
