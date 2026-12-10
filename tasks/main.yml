@@ -62,7 +62,6 @@
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       no_log: true
       register: prelim_ansible_user_password_set
@@ -108,7 +107,8 @@
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
-      failed_when: false
+      failed_when: prelim_check_root_passwd_set.rc not in [ 0, 1 ]
+      check_mode: false
       register: prelim_check_root_passwd_set
 
     - name: "Ensure root password is set"
@@ -170,7 +170,9 @@
     file: section_7/main.yml
 
 - name: "Run auditd logic"
-  when: update_audit_template
+  when:
+    - update_audit_template
+    - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags: always
   ansible.builtin.import_tasks:
     file: auditd.yml

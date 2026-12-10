@@ -11,6 +11,8 @@
     state: present
     fstype: "{{ prelim_mount_point_fs_and_options[mount_point]['fs_type'] }}"
     opts: "{{ prelim_mount_point_fs_and_options[mount_point]['options'] | unique | join(',') }}"
+    dump: "{{ prelim_mount_point_fs_and_options[mount_point]['dump'] | default('0') }}"
+    passno: "{{ prelim_mount_point_fs_and_options[mount_point]['passno'] | default('0') }}"
   listen: "Remount /tmp"
 
 - name: "Remounting /tmp"
@@ -41,6 +43,8 @@
     state: present
     fstype: "{{ prelim_mount_point_fs_and_options[mount_point]['fs_type'] }}"
     opts: "{{ prelim_mount_point_fs_and_options[mount_point]['options'] | unique | join(',') }}"
+    dump: "{{ prelim_mount_point_fs_and_options[mount_point]['dump'] | default('0') }}"
+    passno: "{{ prelim_mount_point_fs_and_options[mount_point]['passno'] | default('0') }}"
   listen: "Remount /dev/shm"
 
 - name: "Remounting /dev/shm"
@@ -60,6 +64,8 @@
     state: present
     fstype: "{{ prelim_mount_point_fs_and_options[mount_point]['fs_type'] }}"
     opts: "{{ prelim_mount_point_fs_and_options[mount_point]['options'] | unique | join(',') }}"
+    dump: "{{ prelim_mount_point_fs_and_options[mount_point]['dump'] | default('0') }}"
+    passno: "{{ prelim_mount_point_fs_and_options[mount_point]['passno'] | default('0') }}"
   listen: "Remount /home"
 
 - name: "Remounting /home"
@@ -79,6 +85,8 @@
     state: present
     fstype: "{{ prelim_mount_point_fs_and_options[mount_point]['fs_type'] }}"
     opts: "{{ prelim_mount_point_fs_and_options[mount_point]['options'] | unique | join(',') }}"
+    dump: "{{ prelim_mount_point_fs_and_options[mount_point]['dump'] | default('0') }}"
+    passno: "{{ prelim_mount_point_fs_and_options[mount_point]['passno'] | default('0') }}"
   listen: "Remount /var"
 
 - name: "Remounting /var"
@@ -98,6 +106,8 @@
     state: present
     fstype: "{{ prelim_mount_point_fs_and_options[mount_point]['fs_type'] }}"
     opts: "{{ prelim_mount_point_fs_and_options[mount_point]['options'] | unique | join(',') }}"
+    dump: "{{ prelim_mount_point_fs_and_options[mount_point]['dump'] | default('0') }}"
+    passno: "{{ prelim_mount_point_fs_and_options[mount_point]['passno'] | default('0') }}"
   listen: "Remount /var/tmp"
 
 - name: "Remounting /var/tmp"
@@ -117,6 +127,8 @@
     state: present
     fstype: "{{ prelim_mount_point_fs_and_options[mount_point]['fs_type'] }}"
     opts: "{{ prelim_mount_point_fs_and_options[mount_point]['options'] | unique | join(',') }}"
+    dump: "{{ prelim_mount_point_fs_and_options[mount_point]['dump'] | default('0') }}"
+    passno: "{{ prelim_mount_point_fs_and_options[mount_point]['passno'] | default('0') }}"
   listen: "Remount /var/log"
 
 - name: "Remounting /var/log"
@@ -136,6 +148,8 @@
     state: present
     fstype: "{{ prelim_mount_point_fs_and_options[mount_point]['fs_type'] }}"
     opts: "{{ prelim_mount_point_fs_and_options[mount_point]['options'] | unique | join(',') }}"
+    dump: "{{ prelim_mount_point_fs_and_options[mount_point]['dump'] | default('0') }}"
+    passno: "{{ prelim_mount_point_fs_and_options[mount_point]['passno'] | default('0') }}"
   listen: "Remount /var/log/audit"
 
 - name: "Remounting /var/log/audit"
@@ -166,7 +180,6 @@
     - not system_is_container
   ansible.builtin.command: sysctl -w net.ipv4.route.flush=1
   changed_when: true
-  ignore_errors: true  # noqa ignore-errors
 
 - name: Sysctl flush ipv6 route table
   when:
@@ -201,15 +214,17 @@
   changed_when: true
 
 - name: Update-grub
+  when: not system_is_container
   ansible.builtin.command: "update-grub"
   changed_when: true
-  ignore_errors: true  # noqa ignore-errors
 
 - name: Reload ufw
+  when: not ansible_check_mode or 'ufw' in ansible_facts['packages']
   community.general.ufw:
     state: reloaded
 
 - name: Restart syslog service
+  when: not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   ansible.builtin.systemd:
     name: rsyslog
     state: restarted
@@ -251,7 +266,7 @@
 - name: Auditd rules reload
   when:
     - not system_is_container
-    - prelim_auditd_immutable_check.rc == 1 or discovered_augenrules_check.stdout is search('No change')
+    - prelim_auditd_immutable_check.rc | default(1) != 0
   ansible.builtin.command: augenrules --load
   changed_when: true
   failed_when: discovered_augenrules_load.rc not in [ 0, 1 ]

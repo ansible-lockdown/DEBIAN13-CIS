@@ -5,6 +5,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.1.1
@@ -20,10 +21,13 @@
     lock_timeout: "{{ deb13cis_apt_lock_timeout }}"
 
 - name: "6.2.1.2 | PATCH | Ensure auditd service is enabled and active"
-  when: deb13cis_rule_6_2_1_2
+  when:
+    - deb13cis_rule_6_2_1_2
+    - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.1.2
@@ -40,22 +44,48 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - grub
     - rule_6.2.1.3
-  ansible.builtin.lineinfile:
-    path: /etc/default/grub
-    regexp: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!audit=\d).)*?)"$'
-    line: GRUB_CMDLINE_LINUX_DEFAULT="\1 audit=1"
-    backrefs: true
-  notify: Update-grub
+  block:
+    - name: "6.2.1.3 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Set audit in GRUB_CMDLINE_LINUX"
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(GRUB_CMDLINE_LINUX="[^"\n]*?\baudit=)\d+\b'
+        replace: '\g<1>1'
+      notify: Update-grub
+
+    - name: "6.2.1.3 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Add audit to GRUB_CMDLINE_LINUX"
+      ansible.builtin.lineinfile:
+        path: /etc/default/grub
+        regexp: '^GRUB_CMDLINE_LINUX="((?:(?!\baudit=).)*?)"$'
+        line: GRUB_CMDLINE_LINUX="\1 audit=1"
+        backrefs: true
+      notify: Update-grub
+
+    - name: "6.2.1.3 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Check audit is in GRUB_CMDLINE_LINUX"
+      ansible.builtin.command: grep -Pc '^GRUB_CMDLINE_LINUX="[^"]*\baudit=1\b' /etc/default/grub
+      changed_when: false
+      failed_when: discovered_grub_cmdline_audit.rc not in [0, 1]
+      check_mode: false
+      register: discovered_grub_cmdline_audit
+
+    - name: "6.2.1.3 | PATCH | Ensure auditing for processes that start prior to auditd is enabled | Remove audit from GRUB_CMDLINE_LINUX_DEFAULT"
+      when: discovered_grub_cmdline_audit.rc == 0
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(GRUB_CMDLINE_LINUX_DEFAULT="[^"\n]*?)\s*\baudit=\d+(?=[\s"])'
+        replace: '\1'
+      notify: Update-grub
 
 - name: "6.2.1.4 | PATCH | Ensure audit_backlog_limit is configured"
   when: deb13cis_rule_6_2_1_4
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - grub
@@ -63,9 +93,33 @@
     - NIST800-53R5_AU-2
     - NIST800-53R5_AU-3
     - NIST800-53R5_AU-12
-  ansible.builtin.lineinfile:
-    path: /etc/default/grub
-    regexp: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!audit_backlog_limit=\d+\b).)*?)"$'
-    line: GRUB_CMDLINE_LINUX_DEFAULT="\1 audit_backlog_limit={{ deb13cis_audit_back_log_limit }}"
-    backrefs: true
-  notify: Update-grub
+  block:
+    - name: "6.2.1.4 | PATCH | Ensure audit_backlog_limit is configured | Set audit_backlog_limit in GRUB_CMDLINE_LINUX"
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(GRUB_CMDLINE_LINUX="[^"\n]*?\baudit_backlog_limit=)\d+\b'
+        replace: '\g<1>{{ deb13cis_audit_back_log_limit }}'
+      notify: Update-grub
+
+    - name: "6.2.1.4 | PATCH | Ensure audit_backlog_limit is configured | Add audit_backlog_limit to GRUB_CMDLINE_LINUX"
+      ansible.builtin.lineinfile:
+        path: /etc/default/grub
+        regexp: '^GRUB_CMDLINE_LINUX="((?:(?!\baudit_backlog_limit=).)*?)"$'
+        line: GRUB_CMDLINE_LINUX="\1 audit_backlog_limit={{ deb13cis_audit_back_log_limit }}"
+        backrefs: true
+      notify: Update-grub
+
+    - name: "6.2.1.4 | PATCH | Ensure audit_backlog_limit is configured | Check audit_backlog_limit is in GRUB_CMDLINE_LINUX"
+      ansible.builtin.command: grep -Pc '^GRUB_CMDLINE_LINUX="[^"]*\baudit_backlog_limit=\d+\b' /etc/default/grub
+      changed_when: false
+      failed_when: discovered_grub_cmdline_backlog.rc not in [0, 1]
+      check_mode: false
+      register: discovered_grub_cmdline_backlog
+
+    - name: "6.2.1.4 | PATCH | Ensure audit_backlog_limit is configured | Remove audit_backlog_limit from GRUB_CMDLINE_LINUX_DEFAULT"
+      when: discovered_grub_cmdline_backlog.rc == 0
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(GRUB_CMDLINE_LINUX_DEFAULT="[^"\n]*?)\s*\baudit_backlog_limit=\d+(?=[\s"])'
+        replace: '\1'
+      notify: Update-grub

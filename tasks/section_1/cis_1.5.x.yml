@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.1
@@ -59,6 +60,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.2
@@ -113,6 +115,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.3
@@ -133,6 +136,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.4
@@ -171,6 +175,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.5
@@ -224,6 +229,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - prelink
@@ -247,6 +253,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - apport
@@ -275,6 +282,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.8
@@ -311,6 +319,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.9
@@ -347,6 +356,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.3
@@ -356,30 +366,47 @@
   ansible.builtin.debug:
     msg: "This is a duplicate control in the benchmark run as part of 1.5.3"
 
-- name: "1.5.11 | PATCH | Ensure core file size is configured | security limits"
+- name: "1.5.11 | PATCH | Ensure core file size is configured"
   when: deb13cis_rule_1_5_11
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sysctl
     - rule_1.5.11
     - NIST800-53R5_CM-6
     - CCI-000366
-  ansible.builtin.lineinfile:
-    path: /etc/security/limits.d/60-limits.conf
-    regexp: '^\* hard core'
-    line: '* hard core 0'
-    create: true
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
+  block:
+    - name: "1.5.11 | AUDIT | Ensure core file size is configured | Find limits.d files"
+      ansible.builtin.find:
+        paths: /etc/security/limits.d
+        patterns: '*.conf'
+      register: discovered_limits_d_files
+
+    - name: "1.5.11 | PATCH | Ensure core file size is configured | Comment out hard core values above 0"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^(\s*[^#\s][^\n]*\s+hard\s+core\s+([1-9][0-9]*|unlimited|infinity)\b.*)$'
+        replace: '# \1'
+      loop: "{{ ['/etc/security/limits.conf'] + (discovered_limits_d_files.files | map(attribute='path') | list) }}"
+
+    - name: "1.5.11 | PATCH | Ensure core file size is configured | security limits"
+      ansible.builtin.lineinfile:
+        path: /etc/security/limits.d/60-limits.conf
+        regexp: '^\* hard core'
+        line: '* hard core 0'
+        create: true
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
 - name: "1.5.12 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | coredump.conf"
   when: deb13cis_rule_1_5_12
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.12
     - coredump
@@ -409,6 +436,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.13
     - coredump

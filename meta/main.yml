@@ -19,11 +19,9 @@ galaxy_info:
     - benchmark
     - compliance
     - complianceascode
-    - disa
     - debian
     - cis
 collections:
   - community.general
-  - community.crypto
   - ansible.posix
 dependencies: []

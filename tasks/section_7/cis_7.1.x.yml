@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.1
@@ -21,6 +22,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.2
@@ -37,6 +39,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.3
@@ -53,6 +56,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissionss
     - rule_7.1.4
@@ -69,6 +73,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.5
@@ -85,6 +90,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.6
@@ -101,6 +107,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.7
@@ -117,6 +124,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.8
@@ -133,6 +141,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.9
@@ -149,6 +158,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - permissions
     - rule_7.1.10
@@ -170,6 +180,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - files
     - permissions
@@ -177,42 +188,46 @@
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
   block:
-    - name: "7.1.11 | AUDIT | Ensure world writable files and directories are secured | Get list of world-writable files"
+    - name: "7.1.11 | AUDIT | Ensure world writable files and directories are secured | Get list of world-writable files and directories without the sticky bit"
       ansible.builtin.shell: |
         set -o pipefail
-        df --local -P | awk {'if (NR!=1) print $6'} | xargs -I '{}' find '{}' -xdev -type f -perm -0002
+        findmnt -Dkerno fstype,target | awk '($1 !~ /^[[:space:]]*(nfs|proc|cifs|smb|vfat|iso9660|efivarfs|selinuxfs|ncpfs)/ && $2 !~ /^(\/run|\/tmp|\/var\/tmp)(\/|$)/){print $2}' | while IFS= read -r l_mount; do
+          find "$l_mount" -mount -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \) -prune -o \( -type f -perm -0002 -printf 'f %p\n' \) -o \( -type d -perm -0002 ! -perm -1000 -printf 'd %p\n' \) 2>/dev/null
+        done
       args:
         executable: "{{ deb13cis_shell_executable }}"
-      failed_when: false
+      failed_when: discovered_worldwriteable_files.rc not in [ 0, 1 ]
       changed_when: false
+      check_mode: false
       register: discovered_worldwriteable_files
 
     - name: "7.1.11 | PATCH | Ensure world writable files and directories are secured | Adjust world-writable files if they exist (Configurable)"
       when:
         - discovered_worldwriteable_files.stdout_lines is defined
-        - discovered_worldwriteable_files.stdout_lines | length > 0
         - deb13cis_no_world_write_adjust
       ansible.builtin.file:
         path: '{{ item }}'
         mode: 'o-w'
-        state: touch
-      loop: "{{ discovered_worldwriteable_files.stdout_lines }}"
+        state: file
+      failed_when: discovered_worldwriteable_file_adjust.state | default('failed') not in ['file', 'absent']
+      register: discovered_worldwriteable_file_adjust
+      loop: "{{ discovered_worldwriteable_files.stdout_lines | select('match', '^f ') | map('regex_replace', '^f ', '') | list }}"
 
     - name: "7.1.11 | PATCH | Ensure world writable files and directories are secured | Adjust world-writable directories add sticky bit"
-      ansible.builtin.shell: |
-        set -o pipefail
-        df --local -P | awk {'if (NR!=1) print $6'} | xargs -I '{}' find '{}' -xdev -type d -perm -o+w ! -perm -1002 2>/dev/null | xargs chmod a+t
-      args:
-        executable: "{{ deb13cis_shell_executable }}"
-      failed_when: discovered_set_stickybit.rc not in [ 0, 123 ]
-      changed_when: discovered_set_stickybit.rc == 0
-      register: discovered_set_stickybit
+      when: discovered_worldwriteable_files.stdout_lines is defined
+      ansible.builtin.file:
+        path: "{{ item }}"
+        mode: 'a+t'
+      failed_when: discovered_worldwriteable_dir_sticky.state | default('failed') not in ['directory', 'absent']
+      register: discovered_worldwriteable_dir_sticky
+      loop: "{{ discovered_worldwriteable_files.stdout_lines | select('match', '^d ') | map('regex_replace', '^d ', '') | list }}"
 
 - name: "7.1.12 | PATCH | Ensure no files or directories without an owner and a group exist"
   when: deb13cis_rule_7_1_12
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_7.1.12
     - permissions
@@ -224,7 +239,7 @@
     - name: "7.1.12 | AUDIT | Ensure no files or directories without an owner and a group exist | Get list files or directories"
       ansible.builtin.command: find {{ item.mount }} -xdev -type f {{ deb13cis_exclude_unowned_search_path }} \( -nouser -o -nogroup \) {{ deb13cis_exclude_unowned_filesystem_types }}
       changed_when: false
-      failed_when: false
+      failed_when: discovered_unowned_files.rc not in [ 0, 1 ]
       check_mode: false
       register: discovered_unowned_files
       with_items:
@@ -268,6 +283,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - manual
     - audit
     - rule_7.1.13
     - permissions
@@ -284,7 +300,7 @@
     - name: "7.1.13 | AUDIT | Ensure SUID and SGID files are reviewed | Find SUID and SGID"
       ansible.builtin.command: find {{ item.mount }} -xdev -type f \( -perm -02000 -o -perm -04000 \) -not -fstype nfs
       changed_when: false
-      failed_when: false
+      failed_when: discovered_suid_sgid_files.rc not in [ 0, 1 ]
       check_mode: false
       register: discovered_suid_sgid_files
       with_items:
@@ -292,11 +308,11 @@
       loop_control:
         label: "{{ item.mount }}"
 
-    - name: "7.1.13 | AUDIT | Audit SUID executables | Flatten suid_executables results for easier use"
+    - name: "7.1.13 | AUDIT | Ensure SUID and SGID files are reviewed | Flatten suid_executables results for easier use"
       ansible.builtin.set_fact:
         discovered_suid_sgid_files_flatten: "{{ discovered_suid_sgid_files.results | map(attribute='stdout_lines') | flatten }}"
 
-    - name: "7.1.13 | AUDIT | Audit SUID executables | Alert SUID executables exist"
+    - name: "7.1.13 | AUDIT | Ensure SUID and SGID files are reviewed | Alert SUID executables exist"
       when:
         - discovered_suid_sgid_files_flatten | length > 0
         - not deb13cis_suid_sgid_adjust
@@ -315,7 +331,7 @@
         mode: 'u-s'
       loop: "{{ discovered_suid_sgid_files_flatten }}"
 
-    - name: "7.1.13 | AUDIT | Audit SUID executables | Warn Count"
+    - name: "7.1.13 | AUDIT | Ensure SUID and SGID files are reviewed | Warn Count"
       when:
         - discovered_suid_sgid_files_flatten | length > 0
         - not deb13cis_suid_sgid_adjust

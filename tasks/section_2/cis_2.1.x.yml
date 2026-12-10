@@ -453,7 +453,7 @@
   tags:
     - level1-server
     - level1-workstation
-    - automation
+    - automated
     - patch
     - samba
     - NIST800-53R5_CM-7
@@ -485,7 +485,7 @@
   tags:
     - level1-server
     - level1-workstation
-    - automation
+    - automated
     - patch
     - snmp
     - NIST800-53R5_CM-7
@@ -580,7 +580,7 @@
   tags:
     - level1-server
     - level1-workstation
-    - automation
+    - automated
     - patch
     - squid
     - NIST800-53R5_CM-7
@@ -699,6 +699,7 @@
 - name: "2.1.21 | PATCH | Ensure X window server services are not in use"
   when:
     - not deb13cis_xwindow_server
+    - not deb13cis_desktop_required
     - deb13cis_rule_2_1_21
   tags:
     - level2-server
