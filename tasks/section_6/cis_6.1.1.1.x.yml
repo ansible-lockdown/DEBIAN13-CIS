@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - journald
     - rule_6.1.1.1.1
@@ -20,6 +21,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - manual
     - patch
     - journald
     - rule_6.1.1.1.2
@@ -48,6 +50,7 @@
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
       failed_when: discovered_journald_fileperms_override.rc not in [ 0, 1 ]
+      check_mode: false
       register: discovered_journald_fileperms_override
 
     - name: "6.1.1.1.2 | AUDIT | Ensure journald log file access is configured | Warning if override found"
@@ -71,6 +74,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - manual
     - patch
     - journald
     - rule_6.1.1.1.3
@@ -107,6 +111,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - journald
     - rule_6.1.1.1.4
@@ -124,6 +129,17 @@
         mode: 'g-wx,o-rwx'
       notify: Restart journald
 
+    - name: "6.1.1.1.4 | PATCH | Ensure journald ForwardToSyslog is disabled | Drop-in sorted after the vendor syslog.conf"
+      ansible.builtin.copy:
+        content: |
+          [Journal]
+          ForwardToSyslog=no
+        dest: /etc/systemd/journald.conf.d/zz-forward-to-syslog.conf
+        owner: root
+        group: root
+        mode: 'u-x,g-wx,o-rwx'
+      notify: Restart journald
+
     - name: "6.1.1.1.4 | PATCH | Ensure journald ForwardToSyslog is disabled | comment out current entries"
       ansible.builtin.replace:
         path: /etc/systemd/journald.conf
@@ -136,6 +152,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - journald
     - rule_6.1.1.1.5
@@ -163,6 +180,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - journald
     - rule_6.1.1.1.6

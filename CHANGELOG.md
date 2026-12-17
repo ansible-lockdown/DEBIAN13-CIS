@@ -1,6 +1,61 @@
 # Changes to DEB13CIS
 
 ## CIS Benchmark v1.0.0
+## December 2026 - QA fixes
+
+- ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
+- ci: first-interaction welcome job removed
+- ci: PR pipelines merged into lockdown_workflow.yml
+- ci: each run publishes its result as a pipeline badge
+- ci: test instance destroyed unless debug is enabled
+- ci: Dependabot update target set to the 1.0.0 benchmark line
+- ci: actions.lock added
+- ci: actions/checkout 7.0.1, aws-actions/configure-aws-credentials 6.3.2
+- README rendered from the canonical template
+- README: pipeline badges read the published results
+- community.crypto collection removed, unused
+- disa galaxy tag removed
+- automated/manual classification tags on every control
+- task titles match the benchmark
+- mount option handlers keep the fstab source, type, dump and passno
+- 1.1.1.x, 3.1.2, 3.2.x: install lines use /bin/false
+- 1.1.1.x, 3.2.x: loaded modules unloaded, in-use or builtin modules flag a reboot
+- 1.1.1.10: uas discovery gated on 1.1.1.10, was 1.1.1.9
+- 1.1.1.11: fs_with_cves.sh exits 99 when modules need review
+- 1.1.2.1.2 - 1.1.2.1.4: tmpfs /tmp in fstab gets the mount options
+- 1.3.1.2: only apparmor=0 removed, the rest of the kernel command line kept
+- 1.4.1: grub user file mode u+rx,go-rwx, password not logged
+- 1.5.11: hard core values above 0 commented out in limits.conf and limits.d
+- 1.4.2: grub.cfg permissions set without creating the file
+- 1.7.7, 1.7.9: dconf lock files named as in the benchmark
+- 1.7.10: XDMCP Enable=true commented out in the [xdmcp] section only
+- 2.1.21: X server kept when deb13cis_desktop_required is true
+- 2.3.2.x, 2.3.3.x, 4.1.2 - 4.1.5: skipped in check mode when the package is not installed
+- 3.1.2: wireless driver modules unloaded when deb13cis_disruption_high, reboot flagged otherwise
+- 5.1.x: sshd settings written above any Include or Match line, Match blocks untouched
+- 5.1.8: sshd restarted after the change
+- 5.2.x, 5.3.3.2.x: skipped in check mode when the package is not installed
+- 5.4.2.1: other UID 0 accounts locked with deb13cis_disruption_high, warning always
+- 5.4.2.2: GID 0 users moved to their own group, no longer deleted
+- 5.4.2.2: UID 0 accounts and /root homes warned, not regrouped
+- 5.4.2.3: audit task tagged audit
+- 6.1.1.1.4, 6.1.2.3: ForwardToSyslog written to zz-forward-to-syslog.conf, the vendor syslog.conf no longer wins
+- 6.1.1.1.x: SystemKeepFree 500M, RuntimeKeepFree 50M
+- 6.1.3.1: log files found with find -L, classified as in the benchmark
+- 6.2.1.3, 6.2.1.4: audit and audit_backlog_limit written to GRUB_CMDLINE_LINUX
+- 6.2.3.x: auid>= uses UID_MIN from login.defs, auid!=unset
+- 6.2.3.x: auditd immutable state read from auditctl -s, changed rules reloaded
+- 6.2.4.x: hidden files in the audit log directory included
+- 6.3.2: aide runs from the dailyaidecheck timer by default, the cron job is optional
+- 7.1.11: world-writable search uses the benchmark exclusions, sticky bit set with the file module
+- discovery tasks fail on real errors, failed_when false removed
+- check_mode false on read-only discovery tasks
+- rsyslog, ufw and auditd handlers and imports skipped in check mode when the package is not installed
+- route flush and update-grub handlers no longer ignore errors, update-grub skipped in containers
+- UID_MIN discovered before the pre-remediation audit, min_int_uid passed to the audit
+- 1.1.2.1.3, 1.1.2.1.4: tmp.mount task name options corrected
+
+## CIS Benchmark v1.0.0
 ## November 2026 - fixes
 
 - 6.2.3.35: -c written to 01-initialize.rules so it loads before every other rules file (addresses https://github.com/ansible-lockdown/DEBIAN13-CIS/pull/25) - Thank you @seven-beep
@@ -11,6 +66,29 @@
 - handlers flushed after 5.3.x so a later failure cannot leave pam-auth-update profiles unenabled
 - 1.2.1.1: apt sources converted to deb822 with Signed-By via apt modernize-sources, new deb13cis_apt_modernize_sources toggle
 - 1.2.1.1: warning counted against 1.2.1.1, was 1.1.2.1
+- 7.2.2: empty-password accounts locked, loop passed a nested list
+- audit immutable handler requests a reboot when -e 2 was already loaded
+- 5.4.3.1: nologin line in /etc/shells commented out, was left as a bare path
+- 5.2.2: Defaults !use_pty in sudoers files changed to use_pty
+- 5.2.6: timestamp_timeout replace matches -1, spaces and decimals
+- 6.1.3.1: lastlog, wtmp and btmp names anchored, failed_when guard on each log file loop
+- 7.2.9: permissions and ACLs only on home directories that exist
+- 5.4.2.7: system accounts selected by UID, new deb13cis_system_users_shell exception list
+- 5.4.2.8, 7.2.2: locked accounts no longer get a home directory created
+- interactive user filters exclude /usr/bin/false and match whole account names
+- 5.4.1.x, 5.4.2.8: user lists matched by line, connecting user from SUDO_USER
+- 5.4.2.2: GID 0 account names anchored
+- 1.1.2.x.1: partition absent warnings fire
+- 1.2.2.1: package cache refreshed before upgrade
+- 2.1.19: nginx-plus removed with nginx
+- 2.1.19: nginx mask service name typo fixed
+- 2.1.4: bind9 mask service name typo fixed
+- 2.1.x: mask tasks only stop and disable services that are installed
+- playbook user shadow check matches the exact account, skipped for NOPASSWD-excluded users
+- 3.1.2: wireless modules only captured when an adapter exists
+- check_mode false on the partition and wireless discovery tasks
+- syver pinned to 0.16.1
+- benchmark vrsion now benchmark_1.0.0 when using audit to mninise disruption for syver work
 
 ## CIS Benchmark v1.0.0
 ## October 2026 - QA fixes

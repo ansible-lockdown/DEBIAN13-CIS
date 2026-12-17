@@ -84,16 +84,24 @@
     AUDIT_CONTENT_LOCATION: "{{ audit_conf_dest | default('/opt') }}"
     AUDIT_FILE: goss.yml
 
+- name: Pre Audit | Audit not run in check mode
+  when: ansible_check_mode
+  ansible.builtin.set_fact:
+    pre_audit_results: not run in check mode
+
 - name: Pre Audit | Capture audit data if json format
-  when: audit_format == "json"
+  when:
+    - audit_format == "json"
+    - not ansible_check_mode
   block:
     - name: Pre Audit | Capture audit data if json format
       ansible.builtin.shell: |
         set -o pipefail
-        grep -E '\"summary-line.*Count:.*Failed' "{{ pre_audit_outfile }}" | cut -d'"' -f4
+        grep -E '"summary-line.*Count:.*Failed' "{{ pre_audit_outfile }}" | cut -d'"' -f4
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
+      check_mode: false
       register: pre_audit_summary_json
 
     - name: Pre Audit | Set Fact for audit summary
@@ -101,7 +109,9 @@
         pre_audit_results: "{{ pre_audit_summary_json.stdout }}"
 
 - name: Pre Audit | Capture audit data if documentation format
-  when: audit_format == "documentation"
+  when:
+    - audit_format == "documentation"
+    - not ansible_check_mode
   block:
     - name: Pre Audit | Capture audit data if documentation format
       ansible.builtin.shell: |
@@ -110,6 +120,7 @@
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
+      check_mode: false
       register: pre_audit_summary_documentation
 
     - name: Pre Audit | Set Fact for audit summary

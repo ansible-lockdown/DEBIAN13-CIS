@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_6.3.1
     - aide
@@ -68,6 +69,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - aide
     - file_integrity
     - patch
@@ -87,34 +89,32 @@
         weekday: "{{ deb13cis_aide_cron_weekday }}"
         job: "{{ deb13cis_aide_cron_job }}"
 
-    - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | timer template"
-      when: deb13cis_aide_scan == 'timer'
-      ansible.builtin.template:
-        src: "{{ item }}.j2"
-        dest: "/{{ item }}"
-        owner: root
-        group: root
-        mode: 'go-wx'
-      loop:
-        - etc/systemd/system/dailyaidecheck.service
-        - etc/systemd/system/dailyaidecheck.timer
-
-    - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | timer service"
-      when: deb13cis_aide_scan == 'timer'
+    - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | Unmask dailyaidecheck service"
+      when:
+        - deb13cis_aide_scan == 'timer'
+        - not ansible_check_mode or 'aide-common' in ansible_facts['packages']
       ansible.builtin.systemd:
-        name: "{{ item }}"
-        state: started
+        name: dailyaidecheck.service
+        masked: false
+
+    - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | Enable and start dailyaidecheck timer"
+      when:
+        - deb13cis_aide_scan == 'timer'
+        - not ansible_check_mode or 'aide-common' in ansible_facts['packages']
+      ansible.builtin.systemd:
+        name: dailyaidecheck.timer
+        masked: false
         enabled: true
-        daemon_reload: true
-      loop:
-        - dailyaidecheck.service
-        - dailyaidecheck.timer
+        state: started
 
 - name: "6.3.3 | Ensure cryptographic mechanisms are used to protect the integrity of audit tools"
-  when: deb13cis_rule_6_3_3
+  when:
+    - deb13cis_rule_6_3_3
+    - not ansible_check_mode or 'aide' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - aide
     - file_integrity
     - patch

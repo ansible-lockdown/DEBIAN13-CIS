@@ -1,7 +1,7 @@
 #! /usr/bin/env bash
 
-# Based on original Script provided by CIS
-# CVEs correct at time of creation - December2025
+# CIS Debian Linux 13 Benchmark v1.0.0 1.1.1.11 audit script
+# exit 99 when a loaded or loadable module needs review
 
 {
    a_check=() a_output=() a_module=() a_output2=() a_output3=()
@@ -37,4 +37,7 @@
    "- There are \"${#a_output2[@]}\" kernel modules currently loaded:" "${a_output2[@]}"
    [ "${#a_output3[@]}" -gt 0 ] && printf '%s\n' "" \
    "- There are \"${#a_output3[@]}\" Kernel modules currently loadable:" "${a_output3[@]}"
+   if [ "${#a_output2[@]}" -gt 0 ] || [ "${#a_output3[@]}" -gt 0 ]; then
+      exit 99
+   fi
 }

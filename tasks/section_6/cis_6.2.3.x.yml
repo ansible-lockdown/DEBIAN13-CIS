@@ -6,6 +6,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.1
@@ -19,6 +20,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.2
@@ -32,6 +34,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.3
@@ -44,6 +47,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.4
@@ -58,6 +62,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.5
@@ -71,6 +76,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.6
@@ -84,6 +90,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.7
@@ -97,6 +104,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.8
@@ -127,18 +135,19 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.9
     - NIST800-53R5_AU-3
     - NIST800-53R5_CM-6
   block:
-    - name: "6.2.3.9 | PATCH | Ensure events that modify the system's network environment are collected"
+    - name: "6.2.3.9 | PATCH | Ensure events that modify /etc/NetworkManager directory are collected"
       ansible.builtin.stat:
         path: /etc/NetworkManager
       register: discovered_network_manager_stat
 
-    - name: "6.2.3.9 | PATCH | Ensure events that modify the system's network environment are collected"
+    - name: "6.2.3.9 | PATCH | Ensure events that modify /etc/NetworkManager directory are collected"
       ansible.builtin.set_fact:
         update_audit_template: true
 
@@ -148,6 +157,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.10
@@ -161,6 +171,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.11
@@ -174,6 +185,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.12
@@ -187,6 +199,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.13
@@ -200,6 +213,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.14
@@ -213,6 +227,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.15
@@ -226,6 +241,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.16
@@ -239,6 +255,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.17
@@ -252,6 +269,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.18
@@ -265,6 +283,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.19
@@ -278,6 +297,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.20
@@ -291,6 +311,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.21
@@ -304,6 +325,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.22
@@ -317,6 +339,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.23
@@ -330,6 +353,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.24
@@ -343,6 +367,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.25
@@ -356,6 +381,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.26
@@ -370,6 +396,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.27
@@ -383,6 +410,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.28
@@ -398,6 +426,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.29
@@ -413,6 +442,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.30
@@ -427,6 +457,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.31
@@ -440,6 +471,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.32
@@ -453,6 +485,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.33
@@ -466,6 +499,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.34
@@ -479,6 +513,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.35
@@ -492,6 +527,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.36
@@ -502,17 +538,21 @@
     update_audit_template: true
 
 - name: "6.2.3.37 | AUDIT | Ensure the running and on disk configuration is the same"
-  when: deb13cis_rule_6_2_3_37
+  when:
+    - deb13cis_rule_6_2_3_37
+    - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - manual
     - scored
-    - patch
+    - audit
     - rule_6.2.3.37
     - NIST800-53R5_AU-3
     - auditd
   ansible.builtin.command: augenrules --check
   changed_when: false
+  check_mode: false
   register: discovered_augenrules_check
 
 - name: Auditd | 6.2.3.x | Auditd controls updated

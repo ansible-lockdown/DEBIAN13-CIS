@@ -7,6 +7,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - audit
     - mounts
     - rule_1.1.2.5.1
@@ -19,15 +20,16 @@
       ansible.builtin.command: findmnt -kn "{{ required_mount }}"
       changed_when: false
       failed_when: discovered_var_tmp_mount.rc not in [ 0, 1 ]
+      check_mode: false
       register: discovered_var_tmp_mount
 
     - name: "1.1.2.5.1 | AUDIT | Ensure separate partition exists for /var/tmp | Absent"
-      when: discovered_var_tmp_mount is undefined or discovered_var_tmp_mount.stdout_lines == []
+      when: discovered_var_tmp_mount.rc == 1
       ansible.builtin.debug:
         msg: "Warning!! {{ required_mount }} is not mounted on a separate partition"
 
     - name: "1.1.2.5.1 | AUDIT | Ensure separate partition exists for /var/tmp | Present"
-      when: discovered_var_tmp_mount is undefined or discovered_var_tmp_mount.stdout_lines == []
+      when: discovered_var_tmp_mount.rc == 1
       ansible.builtin.import_tasks:
         file: warning_facts.yml
 
@@ -38,6 +40,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.5.2
@@ -62,6 +65,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.5.3
@@ -83,6 +87,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.5.4

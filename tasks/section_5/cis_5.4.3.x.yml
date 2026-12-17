@@ -5,6 +5,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - shells
     - rule_5.4.3.1
@@ -15,14 +16,15 @@
     - NIST800-53R5_IA-5
   ansible.builtin.replace:
     path: /etc/shells
-    regexp: nologin
-    replace: ""
+    regexp: ^([ \t]*[^#\s].*nologin.*)$
+    replace: '# \1'
 
 - name: "5.4.3.2 | PATCH | Ensure default user shell timeout is configured"
   when: deb13cis_rule_5_4_3_2
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shell
     - rule_5.4.3.2
@@ -59,6 +61,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - umask
     - rule_5.4.3.3

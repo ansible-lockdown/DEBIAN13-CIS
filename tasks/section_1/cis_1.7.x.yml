@@ -8,6 +8,7 @@
     - "'gdm3' in ansible_facts['packages']"
   tags:
     - level2-server
+    - automated
     - patch
     - rule_1.7.1
     - gnome
@@ -24,6 +25,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.2
     - gnome
@@ -64,6 +66,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.3
     - gnome
@@ -121,6 +124,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.4
     - gnome
@@ -162,6 +166,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.5
     - gnome
@@ -192,6 +197,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - rule_1.7.6
     - gnome
@@ -226,6 +232,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - rule_1.7.7
     - gnome
@@ -247,7 +254,7 @@
     - name: "1.7.7 | PATCH | Ensure GDM disabling automatic mounting of removable media is not overridden | make lockfile"
       ansible.builtin.template:
         src: etc/dconf/db/00-automount_lock.j2
-        dest: "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d/locks/00-automount_lock"
+        dest: "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d/locks/00-media-automount"
         owner: root
         group: root
         mode: 'u-x,go-wx'
@@ -260,6 +267,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.8
     - gnome
@@ -294,6 +302,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.9
     - gnome
@@ -315,7 +324,7 @@
     - name: "1.7.9 | PATCH | Ensure GDM autorun-never is not overridden | make lockfile"
       ansible.builtin.template:
         src: etc/dconf/db/00-autorun_lock.j2
-        dest: "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d/locks/00-autorun_lock"
+        dest: "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d/locks/00-media-autorun"
         owner: root
         group: root
         mode: 'u-x,go-wx'
@@ -328,16 +337,32 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.10
     - gnome
     - xdcmp
     - NIST800-53R5_SI-4
-  ansible.builtin.lineinfile:
-    path: /etc/gdm3/custom.conf
-    backrefs: true
-    regexp: (^Enable\s*=\s*true)
-    line: '#\1'
+  block:
+    - name: "1.7.10 | AUDIT | Ensure XDMCP is not enabled | Find GDM files with an xdmcp block"
+      ansible.builtin.find:
+        paths:
+          - /etc/gdm3
+          - /etc/gdm
+        patterns:
+          - custom.conf
+          - daemon.conf
+        contains: '^\s*\[xdmcp\]'
+      register: discovered_gdm_xdmcp_files
+
+    - name: "1.7.10 | PATCH | Ensure XDMCP is not enabled | Comment out Enable=true in the xdmcp block"
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        after: '(?:^|\n)[ \t]*\[xdmcp\]'
+        before: '(?:\n[ \t]*\[|\Z)'
+        regexp: '^([ \t]*Enable\s*=\s*true.*)$'
+        replace: '# \1'
+      loop: "{{ discovered_gdm_xdmcp_files.files }}"
 
 - name: "1.7.11 | PATCH | Ensure Xwayland is configured"
   when:
@@ -346,6 +371,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - rule_1.7.11
     - gnome
