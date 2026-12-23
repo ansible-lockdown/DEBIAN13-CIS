@@ -494,7 +494,7 @@
     update_audit_template: true
 
 # All changes selected are managed by the POST audit and handlers to update
-- name: "6.2.3.34 | PATCH | Ensure kernel query_module loading unloading and modification is collected"
+- name: "6.2.3.34 | PATCH | Ensure the audit configuration is loaded regardless of errors"
   when: deb13cis_rule_6_2_3_34
   tags:
     - level2-server
@@ -508,7 +508,7 @@
     update_audit_template: true
 
 # All changes selected are managed by the POST audit and handlers to update
-- name: "6.2.3.35 | PATCH | Ensure the audit configuration is loaded regardless of errors"
+- name: "6.2.3.35 | PATCH | Ensure the audit configuration is immutable"
   when: deb13cis_rule_6_2_3_35
   tags:
     - level2-server
@@ -517,43 +517,50 @@
     - patch
     - auditd
     - rule_6.2.3.35
-    - NIST800-53R5_AU-12
-  ansible.builtin.set_fact:
-    update_audit_template: true
-
-# All changes selected are managed by the POST audit and handlers to update
-- name: "6.2.3.36 | PATCH | Ensure the audit configuration is immutable"
-  when: deb13cis_rule_6_2_3_36
-  tags:
-    - level2-server
-    - level2-workstation
-    - automated
-    - patch
-    - auditd
-    - rule_6.2.3.36
     - NIST800-53R5_AC-3
     - NIST800-53R5_AU-3
     - NIST800-53R5_MP-2
   ansible.builtin.set_fact:
     update_audit_template: true
 
-- name: "6.2.3.37 | AUDIT | Ensure the running and on disk configuration is the same"
+- name: "6.2.3.36 | PATCH | Ensure the running and on disk configuration is the same"
   when:
-    - deb13cis_rule_6_2_3_37
+    - deb13cis_rule_6_2_3_36
     - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
     - manual
     - scored
-    - audit
-    - rule_6.2.3.37
+    - patch
+    - rule_6.2.3.36
     - NIST800-53R5_AU-3
     - auditd
-  ansible.builtin.command: augenrules --check
-  changed_when: false
-  check_mode: false
-  register: discovered_augenrules_check
+  block:
+    - name: "6.2.3.36 | AUDIT | Ensure the running and on disk configuration is the same | Check merged rules"
+      ansible.builtin.command: augenrules --check
+      changed_when: false
+      failed_when: discovered_augenrules_check.rc not in [ 0, 1 ]
+      check_mode: false
+      register: discovered_augenrules_check
+
+    - name: "6.2.3.36 | PATCH | Ensure the running and on disk configuration is the same | Merge and load rules"
+      when:
+        - not system_is_container
+        - discovered_augenrules_check.stdout is not search('No change')
+        - prelim_auditd_immutable_check.rc | default(1) != 0
+      ansible.builtin.command: augenrules --load
+      changed_when: true
+
+    - name: "6.2.3.36 | PATCH | Ensure the running and on disk configuration is the same | Reboot to load rules when immutable"
+      when:
+        - not system_is_container
+        - discovered_augenrules_check.stdout is not search('No change')
+        - prelim_auditd_immutable_check.rc | default(1) == 0
+      ansible.builtin.debug:
+        msg: "Audit rules are immutable (-e 2): a reboot loads the merged rules"
+      changed_when: true
+      notify: Set reboot required
 
 - name: Auditd | 6.2.3.x | Auditd controls updated
   when: update_audit_template

@@ -512,7 +512,7 @@
         state: "{{ ('snmpd' in ansible_facts['packages']) | ternary('stopped', omit) }}"
         masked: true
 
-- name: "2.1.16 | PATCH | Ensure telnet-server services are not in use"
+- name: "2.1.16 | PATCH | Ensure telnet server services are not in use"
   when: deb13cis_rule_2_1_16
   tags:
     - level1-server
@@ -522,7 +522,7 @@
     - telnet
     - rule_2.1.16
   block:
-    - name: "2.1.16 | PATCH | Ensure telnet-server services are not in use | Remove package"
+    - name: "2.1.16 | PATCH | Ensure telnet server services are not in use | Remove package"
       when:
         - not deb13cis_telnet_server
         - not deb13cis_telnet_mask
@@ -532,7 +532,7 @@
         purge: "{{ deb13cis_purge_apt }}"
         lock_timeout: "{{ deb13cis_apt_lock_timeout }}"
 
-    - name: "2.1.16 | PATCH | Ensure telnet-server services are not in use | Mask service"
+    - name: "2.1.16 | PATCH | Ensure telnet server services are not in use | Mask service"
       when:
         - not deb13cis_telnet_server
         - deb13cis_telnet_mask

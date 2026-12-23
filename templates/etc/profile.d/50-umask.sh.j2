@@ -1,0 +1,7 @@
+{{ file_managed_by_ansible }}
+
+# Set umask {{ deb13cis_bash_umask }} unless the current umask is already as restrictive
+
+if [ "$(( $(umask) & 0{{ deb13cis_bash_umask }} ))" -ne "$(( 0{{ deb13cis_bash_umask }} ))" ]; then
+  umask {{ deb13cis_bash_umask }}
+fi

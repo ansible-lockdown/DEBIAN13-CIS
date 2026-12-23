@@ -1,6 +1,6 @@
 #! /usr/bin/env bash
 
-# CIS Debian Linux 13 Benchmark v1.0.0 1.1.1.11 audit script
+# CIS Debian Linux 13 Benchmark v1.1.0 1.1.1.11 audit script
 # exit 99 when a loaded or loadable module needs review
 
 {

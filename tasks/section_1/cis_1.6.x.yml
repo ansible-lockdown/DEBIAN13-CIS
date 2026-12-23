@@ -12,24 +12,10 @@
     - NIST800-53R5_CM-1
     - NIST800-53R5_CM-3
     - NIST800-53R5_CM-6
-  block:
-    - name: "1.6.1 | PATCH | Ensure /etc/motd is configured | motd"
-      ansible.builtin.template:
-        src: etc/motd.j2
-        dest: /etc/motd
-        mode: 'u-x,go-wx'
-
-    - name: "1.6.1 | PATCH | Ensure /etc/motd is configured | disable dynamic_motd"
-      when: deb13cis_disable_dynamic_motd
-      ansible.builtin.lineinfile:
-        path: /etc/pam.d/sshd
-        regexp: "{{ item.regexp }}"
-        line: "{{ item.line }}"
-        backrefs: true
-      loop:
-        - { regexp: '(session\s+optional\s+pam_motd.so\s+motd=/run/motd.dynamic)', line: '# \1' }
-        - { regexp: '(session\s+optional\s+pam_motd.so noupdate)', line: '# \1' }
-        - { regexp: '# Pam_motd.so disabled for CIS benchmark', line: '# Pam_motd.so disabled for CIS benchmark' }
+  ansible.builtin.template:
+    src: etc/motd.j2
+    dest: /etc/motd
+    mode: 'u-x,go-wx'
 
 - name: "1.6.2 | PATCH | Ensure /etc/issue is configured"
   when: deb13cis_rule_1_6_2
@@ -77,14 +63,66 @@
       community.general.dpkg_divert:
         path: /etc/issue.net
 
-- name: "1.6.4 | PATCH | Ensure access to /etc/motd is configured"
-  when: deb13cis_rule_1_6_4
+- name: "1.6.4 | PATCH | Ensure pam_motd is configured"
+  when:
+    - deb13cis_rule_1_6_4
+    - deb13cis_disable_dynamic_motd
   tags:
     - level1-server
     - level1-workstation
     - automated
     - patch
     - rule_1.6.4
+    - motd
+    - NIST800-53R5_CM-1
+    - NIST800-53R5_CM-3
+    - NIST800-53R5_CM-6
+  block:
+    - name: "1.6.4 | AUDIT | Ensure pam_motd is configured | discover pam service files"
+      ansible.builtin.stat:
+        path: "/etc/pam.d/{{ item }}"
+      loop:
+        - sshd
+        - login
+        - su
+        - gdm-password
+      register: discovered_pam_motd_files
+
+    - name: "1.6.4 | PATCH | Ensure pam_motd is configured | disable dynamic motd"
+      ansible.builtin.replace:
+        path: "{{ item.stat.path }}"
+        regexp: '^([ \t]*session\s+(required|optional)\s+pam_motd\.so\b.*\bmotd=/run/motd\.dynamic\b.*)$'
+        replace: '# \1'
+      loop: "{{ discovered_pam_motd_files.results | selectattr('stat.exists') | list }}"
+
+- name: "1.6.5 | PATCH | Ensure sshd warning Banner is configured"
+  when: deb13cis_rule_1_6_5
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.6.5
+    - banner
+    - sshd
+    - NIST800-53R5_CM-1
+    - NIST800-53R5_CM-3
+    - NIST800-53R5_CM-6
+  ansible.builtin.template:
+    src: etc/issue.net.j2
+    dest: "{{ deb13cis_sshd_banner_file }}"
+    owner: root
+    group: root
+    mode: 'u-x,go-wx'
+
+- name: "1.6.6 | PATCH | Ensure access to /etc/motd is configured"
+  when: deb13cis_rule_1_6_6
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.6.6
     - permissions
     - motd
     - NIST800-53R5_AC-3
@@ -95,14 +133,14 @@
     group: root
     mode: 'u-x,go-wx'
 
-- name: "1.6.5 | PATCH | Ensure access to /etc/issue is configured"
-  when: deb13cis_rule_1_6_5
+- name: "1.6.7 | PATCH | Ensure access to /etc/issue is configured"
+  when: deb13cis_rule_1_6_7
   tags:
     - level1-server
     - level1-workstation
     - automated
     - patch
-    - rule_1.6.5
+    - rule_1.6.7
     - permissions
     - banner
     - NIST800-53R5_AC-3
@@ -113,14 +151,14 @@
     group: root
     mode: 'u-x,go-wx'
 
-- name: "1.6.6 | PATCH | Ensure access to /etc/issue.net is configured"
-  when: deb13cis_rule_1_6_6
+- name: "1.6.8 | PATCH | Ensure access to /etc/issue.net is configured"
+  when: deb13cis_rule_1_6_8
   tags:
     - level1-server
     - level1-workstation
     - automated
     - patch
-    - rule_1.6.6
+    - rule_1.6.8
     - permissions
     - banner
     - NIST800-53R5_AC-3
@@ -130,3 +168,86 @@
     owner: root
     group: root
     mode: 'u-x,go-wx'
+
+- name: "1.6.9 | PATCH | Ensure access to pam_motd file is configured"
+  when: deb13cis_rule_1_6_9
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.6.9
+    - permissions
+    - motd
+    - NIST800-53R5_AC-3
+    - NIST800-53R5_MP-2
+  block:
+    - name: "1.6.9 | AUDIT | Ensure access to pam_motd file is configured | discover pam_motd paths"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -hPo 'motd=\K\S+' /etc/pam.d/* | sort -u | while read -r motd_file; do [ -e "$motd_file" ] && echo "$motd_file"; done
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_pam_motd_module_files.rc not in [ 0, 1 ]
+      check_mode: false
+      register: discovered_pam_motd_module_files
+
+    - name: "1.6.9 | PATCH | Ensure access to pam_motd file is configured | set permissions"
+      when: discovered_pam_motd_module_files.stdout_lines | length > 0
+      ansible.builtin.file:
+        path: "{{ item }}"
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
+      loop: "{{ discovered_pam_motd_module_files.stdout_lines }}"
+
+- name: "1.6.10 | PATCH | Ensure access to sshd warning banner is configured"
+  when: deb13cis_rule_1_6_10
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.6.10
+    - permissions
+    - banner
+    - sshd
+    - NIST800-53R5_AC-3
+    - NIST800-53R5_MP-2
+  ansible.builtin.file:
+    path: "{{ deb13cis_sshd_banner_file }}"
+    owner: root
+    group: root
+    mode: 'u-x,go-wx'
+
+- name: "1.6.11 | PATCH | Ensure update-notifier-motd.service is not in use"
+  when: deb13cis_rule_1_6_11
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.6.11
+    - motd
+    - NIST800-53R5_CM-7
+  ansible.builtin.systemd:
+    name: update-notifier-motd.service
+    state: "{{ ('update-notifier-common' in ansible_facts['packages']) | ternary('stopped', omit) }}"
+    enabled: "{{ ('update-notifier-common' in ansible_facts['packages']) | ternary(false, omit) }}"
+    masked: true
+
+- name: "1.6.12 | PATCH | Ensure update-notifier-motd.timer is not in use"
+  when: deb13cis_rule_1_6_12
+  tags:
+    - level1-server
+    - automated
+    - patch
+    - rule_1.6.12
+    - motd
+    - NIST800-53R5_CM-7
+  ansible.builtin.systemd:
+    name: update-notifier-motd.timer
+    state: "{{ ('update-notifier-common' in ansible_facts['packages']) | ternary('stopped', omit) }}"
+    enabled: "{{ ('update-notifier-common' in ansible_facts['packages']) | ternary(false, omit) }}"
+    masked: true

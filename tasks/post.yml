@@ -7,7 +7,14 @@
     manager: auto
 
 - name: "POST | AUDIT | Check for ufw sysctl overrides"
-  tags: always
+  tags:
+    - level1-server
+    - level1-workstation
+    - patch
+    - sysctl
+    - ufw
+    - rule_3.3.1.16
+    - rule_3.3.1.17
   ansible.builtin.stat:
     path: /etc/ufw/sysctl.conf
   register: discovered_ufw_sysctl_conf
@@ -16,7 +23,14 @@
   when:
     - discovered_ufw_sysctl_conf.stat.exists | default(false)
     - item.rule
-  tags: always
+  tags:
+    - level1-server
+    - level1-workstation
+    - patch
+    - sysctl
+    - ufw
+    - rule_3.3.1.16
+    - rule_3.3.1.17
   ansible.builtin.replace:
     path: /etc/ufw/sysctl.conf
     regexp: '^net/ipv4/conf/{{ item.scope }}/log_martians\s*=\s*0\s*$'
@@ -49,9 +63,10 @@
     - 60-netipv6_sysctl.conf
 
 - name: "POST | PATCH | Flush handlers"
+  tags: always
   ansible.builtin.meta: flush_handlers
 
-- name: "POST | PATCH |reboot system if changes require it and not skipped"
+- name: "POST | PATCH | Reboot system if changes require it and not skipped"
   when: change_requires_reboot
   tags: always
   vars:

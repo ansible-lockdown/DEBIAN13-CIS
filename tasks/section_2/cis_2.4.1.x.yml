@@ -1,7 +1,9 @@
 ---
 
 - name: "2.4.1.1 | PATCH | Ensure cron daemon is enabled and active"
-  when: deb13cis_rule_2_4_1_1
+  when:
+    - deb13cis_rule_2_4_1_1
+    - not ansible_check_mode or 'cron' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation

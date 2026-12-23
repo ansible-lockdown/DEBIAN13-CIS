@@ -51,8 +51,17 @@
         prelim_min_int_uid: "{{ prelim_uid_min_id.stdout | default(prelim_min_int_uid, true) }}"
         prelim_max_int_uid: "{{ prelim_uid_max_id.stdout | default(prelim_max_int_uid, true) }}"
 
+- name: "PRELIM | AUDIT | Audit only is not run in check mode, stop the host"
+  when:
+    - audit_only
+    - ansible_check_mode
+  tags: always
+  ansible.builtin.meta: end_host
+
 - name: "PRELIM | Include pre-remediation audit tasks"
-  when: run_audit or audit_only
+  when:
+    - run_audit or audit_only
+    - not ansible_check_mode
   tags: run_audit
   ansible.builtin.import_tasks: pre_remediation_audit.yml
 
@@ -270,14 +279,6 @@
     patterns: '*.conf'
   register: prelim_sshd_configs
 
-- name: "PRELIM | AUDIT | Capture pam configs related files"
-  tags: always
-  ansible.builtin.find:
-    paths:
-      - '/usr/share/pam-configs/'
-      - '/etc/pam.d/'
-  register: prelim_pam_conf_files
-
 - name: PRELIM | PATCH | Ensure conf.d directory exists required for 5.3.3.2.x
   when: deb13cis_rule_5_3_3_2_1 or deb13cis_rule_5_3_3_2_6
   tags: always
@@ -333,11 +334,10 @@
   register: prelim_auditd_immutable_check
 
 - name: "PRELIM | PATCH | Create journald config directory"
-  when:
-    - deb13cis_rule_6_1_1_1_3 or
-      deb13cis_rule_6_1_1_1_4 or
-      deb13cis_rule_6_1_1_1_5 or
-      deb13cis_rule_6_1_1_1_6
+  when: >-
+    deb13cis_rule_6_1_1_1_5 or
+    deb13cis_rule_6_1_1_1_6 or
+    deb13cis_rule_6_1_1_1_7
   tags: always
   ansible.builtin.file:
     path: /etc/systemd/journald.conf.d
