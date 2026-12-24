@@ -2,7 +2,7 @@
 
 ## Configure a Debian 13 machine to be [CIS](https://www.cisecurity.org/cis-benchmarks/) compliant
 
-### Based on [CIS Debian Linux 13 Benchmark v1.0.0](https://www.cisecurity.org/cis-benchmarks/)
+### Based on [CIS Debian Linux 13 Benchmark v1.1.0](https://www.cisecurity.org/cis-benchmarks/)
 
 Remediation role for Debian 13, with an optional [syver](https://github.com/krameff/syver) based audit that runs before and after remediation.
 
@@ -12,6 +12,7 @@ Remediation role for Debian 13, with an optional [syver](https://github.com/kram
 
 - [Status](#status)
 - [Caution(s)](#cautions)
+- [Upgrading from CIS v1.0.0](#upgrading-from-cis-v100)
 - [Requirements](#requirements)
 - [Quick Start](#quick-start)
 - [Customising the Role](#customising-the-role)
@@ -61,7 +62,7 @@ Remediation role for Debian 13, with an optional [syver](https://github.com/kram
 
 ![Private Release Branch](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-DEBIAN13-CIS/release-branch.json)
 ![Private Benchmark Version](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-DEBIAN13-CIS/benchmark-version.json)
-[![Private Remediate Pipeline](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-DEBIAN13-CIS/pipeline-benchmark_1.0.0.json)](https://github.com/ansible-lockdown/Private-DEBIAN13-CIS/actions/workflows/lockdown_workflow.yml)
+[![Private Remediate Pipeline](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-DEBIAN13-CIS/pipeline-benchmark_v1.1.0.json)](https://github.com/ansible-lockdown/Private-DEBIAN13-CIS/actions/workflows/lockdown_workflow.yml)
 ![Private Pull Requests](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-DEBIAN13-CIS/prs.json)
 ![Private Closed Issues](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-DEBIAN13-CIS/issues-closed.json)
 
@@ -78,6 +79,21 @@ rather a remediation tool to be used after an audit has been conducted.
   review the role for any site specific changes that are needed.
 - To use a release version, point to the main branch and the release for the benchmark you wish to work with.
 - Some controls are disruptive and are only applied when `deb13cis_disruption_high: true` (default `false`), for example password aging on existing accounts, locking or changing the shell of accounts, pam-auth-update profile changes and moving users out of GID 0. The audit reports those controls as skipped while it is `false`.
+
+---
+
+## Upgrading from CIS v1.0.0
+
+Review your overrides before upgrading. Full detail is in the [Changelog](./CHANGELOG.md).
+
+- Controls renumbered to the v1.1.0 benchmark, mapped by title; rule toggles follow the new numbers.
+- 21 controls added, including the apt repository settings 1.2.1.10-1.2.1.15 and banner file access 1.6.7-1.6.12.
+- The 6.1.1.2 journal-upload subsection is removed, with its variables and handler.
+- `deb13cis_sshd_banner_file` added, used by 1.6.5, 1.6.10 and 5.1.6.
+- The audit binary is syver v0.24.0; the audit content needs syver 0.22.0 or later.
+- `deb13cis_sshd_kex_algorithms` is replaced by `deb13cis_sshd_kex_weak_algorithms` (5.1.13); KexAlgorithms is set in `deb13cis_sshd_kex_dropin_file`.
+- Kernel audit parameters (6.2.1.3, 6.2.1.4) are appended in `/etc/default/grub.d/40-custom.cfg`; dconf keyfiles (1.7.x) use the benchmark's 60-* names.
+- `sudo-rs` is installed by default (`deb13cis_sudo_package`). `libsss-sudo` is no longer installed unless `deb13cis_sudo_sssd: true`.
 
 ---
 
@@ -208,24 +224,6 @@ Syver replaces goss as it is a signed fork that is regularly updated, and it rea
 
 Refer to [DEBIAN13-CIS-Audit](https://github.com/ansible-lockdown/DEBIAN13-CIS-Audit).
 
-### Example Audit Summary
-
-From a Debian 13 lab host, no GUI, deb13cis_disruption_high true, with test violations planted. More tests are run than there are controls, as both the config and the running state are checked; the remaining failures are manual controls, existing accounts' password ages and a planted extra UID 0 account, which the role locks but does not remove.
-
-```txt
-ok: [deb13-bios-test] => {
-    "msg": [
-        "The pre remediation audit results are: Count: 919, Failed: 408, Skipped: 20, Duration: 4.419s",
-        "The post remediation audit results are: Count: 919, Failed: 11, Skipped: 4, Duration: 2.972s",
-        "Full breakdown can be found in /opt",
-        ""
-    ]
-}
-
-PLAY RECAP *******************************************************************************************************************************************
-deb13-bios-test            : ok=611  changed=231  unreachable=0    failed=0    skipped=240  rescued=0    ignored=0
-```
-
 ---
 
 ## Documentation
@@ -279,6 +277,7 @@ molecule test -s default
 
 ## Known Issues
 
+- **sudo-rs on Debian 13** - the `sudo-rs` package adds `/usr/bin/sudo-rs` and does not replace `/usr/bin/sudo`, so classic sudo stays installed and `sudo` still runs it. `sudo-rs` does not support `Defaults logfile=`: 5.2.3 logs through syslog instead, to `deb13cis_sudolog_location` with `deb13cis_syslog: rsyslog`, or in the journal only with `journald`. Set `deb13cis_sudo_package: sudo` to use classic sudo and its log file.
 - **AppArmor profiles and control 1.3.1.3** - enforcing every profile in `/etc/apparmor.d` can break applications that ship profiles in complain mode. Set `deb13cis_rule_1_3_1_3: false`, or `deb13cis_apparmor_disable: true`, where that conflicts with your workload.
 
 ---

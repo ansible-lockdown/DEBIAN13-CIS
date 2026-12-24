@@ -111,7 +111,7 @@
       notify: Reload sysctl
 
 - name: "1.5.3 | PATCH | Ensure kernel.yama.ptrace_scope is configured"
-  when: deb13cis_rule_1_5_3 or deb13cis_rule_1_5_10
+  when: deb13cis_rule_1_5_3
   tags:
     - level1-server
     - level1-workstation
@@ -119,7 +119,6 @@
     - patch
     - sysctl
     - rule_1.5.3
-    - rule_1.5.10
     - NIST800-53R5_CM-6
     - CCI-000366
   block:
@@ -351,47 +350,32 @@
         mode: 'u-x,go-wx'
       notify: Reload sysctl
 
-- name: "1.5.10 | PATCH | Ensure kernel.yama.ptrace_scope is configured"
-  when: deb13cis_rule_1_5_3 or deb13cis_rule_1_5_10
+- name: "1.5.10 | PATCH | Ensure core file size is configured"
+  when: deb13cis_rule_1_5_10
   tags:
     - level1-server
     - level1-workstation
     - automated
     - patch
     - sysctl
-    - rule_1.5.3
     - rule_1.5.10
     - NIST800-53R5_CM-6
     - CCI-000366
-  ansible.builtin.debug:
-    msg: "This is a duplicate control in the benchmark run as part of 1.5.3"
-
-- name: "1.5.11 | PATCH | Ensure core file size is configured"
-  when: deb13cis_rule_1_5_11
-  tags:
-    - level1-server
-    - level1-workstation
-    - automated
-    - patch
-    - sysctl
-    - rule_1.5.11
-    - NIST800-53R5_CM-6
-    - CCI-000366
   block:
-    - name: "1.5.11 | AUDIT | Ensure core file size is configured | Find limits.d files"
+    - name: "1.5.10 | AUDIT | Ensure core file size is configured | Find limits.d files"
       ansible.builtin.find:
         paths: /etc/security/limits.d
         patterns: '*.conf'
       register: discovered_limits_d_files
 
-    - name: "1.5.11 | PATCH | Ensure core file size is configured | Comment out hard core values above 0"
+    - name: "1.5.10 | PATCH | Ensure core file size is configured | Comment out hard core values above 0"
       ansible.builtin.replace:
         path: "{{ item }}"
         regexp: '^(\s*[^#\s][^\n]*\s+hard\s+core\s+([1-9][0-9]*|unlimited|infinity)\b.*)$'
         replace: '# \1'
       loop: "{{ ['/etc/security/limits.conf'] + (discovered_limits_d_files.files | map(attribute='path') | list) }}"
 
-    - name: "1.5.11 | PATCH | Ensure core file size is configured | security limits"
+    - name: "1.5.10 | PATCH | Ensure core file size is configured | security limits"
       ansible.builtin.lineinfile:
         path: /etc/security/limits.d/60-limits.conf
         regexp: '^\* hard core'
@@ -401,18 +385,18 @@
         group: root
         mode: 'u-x,go-wx'
 
-- name: "1.5.12 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | coredump.conf"
-  when: deb13cis_rule_1_5_12
+- name: "1.5.11 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | coredump.conf"
+  when: deb13cis_rule_1_5_11
   tags:
     - level1-server
     - level1-workstation
     - automated
     - patch
-    - rule_1.5.12
+    - rule_1.5.11
     - coredump
     - NIST800-53R5_CM-6
   block:
-    - name: "1.5.12 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | coredump.d directory exists"
+    - name: "1.5.11 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | coredump.d directory exists"
       ansible.builtin.file:
         path: /etc/systemd/coredump.conf.d
         owner: root
@@ -420,7 +404,7 @@
         mode: 'u=rwx,go-x'
         state: directory
 
-    - name: "1.5.12 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | add coredump conf"
+    - name: "1.5.11 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | add coredump conf"
       ansible.builtin.lineinfile:
         path: /etc/systemd/coredump.conf.d/60-coredump.conf
         regexp: '^ProcessSizeMax'
@@ -431,18 +415,18 @@
         mode: 'u-x,go-wx'
       notify: Restart coredump
 
-- name: "1.5.13 | PATCH | Ensure systemd-coredump Storage is configured | coredump.conf"
-  when: deb13cis_rule_1_5_13
+- name: "1.5.12 | PATCH | Ensure systemd-coredump Storage is configured | coredump.conf"
+  when: deb13cis_rule_1_5_12
   tags:
     - level1-server
     - level1-workstation
     - automated
     - patch
-    - rule_1.5.13
+    - rule_1.5.12
     - coredump
     - NIST800-53R5_CM-6
   block:
-    - name: "1.5.13 | PATCH | Ensure systemd-coredump Storage is configured | coredump.d directory exists"
+    - name: "1.5.12 | PATCH | Ensure systemd-coredump Storage is configured | coredump.d directory exists"
       ansible.builtin.file:
         path: /etc/systemd/coredump.conf.d
         owner: root
@@ -450,7 +434,7 @@
         mode: 'u=rwx,go-x'
         state: directory
 
-    - name: "1.5.13 | PATCH | Ensure systemd-coredump Storage is configured | coredump.conf"
+    - name: "1.5.12 | PATCH | Ensure systemd-coredump Storage is configured | coredump.conf"
       ansible.builtin.lineinfile:
         path: /etc/systemd/coredump.conf
         regexp: '^Storage'

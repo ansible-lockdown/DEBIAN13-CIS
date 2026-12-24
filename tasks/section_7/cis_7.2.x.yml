@@ -341,11 +341,31 @@
         state: present
       loop: "{{ discovered_interactive_homes.results | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
 
+- name: "7.2.10 | AUDIT | Ensure local interactive user dot files access is configured | Discover interactive user homes"
+  when:
+    - deb13cis_rule_7_2_10 or deb13cis_rule_7_2_11
+    - deb13cis_disruption_high
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - audit
+    - rule_7.2.10
+    - rule_7.2.11
+  ansible.builtin.shell: |
+    set -o pipefail
+    awk -F: 'NR == FNR { if ($0 ~ /^\// && $0 !~ /\/nologin$/) l_shells[$0] = 1; next } ($7 in l_shells) && $6 != "" { print $6 }' /etc/shells /etc/passwd | sort -u
+  args:
+    executable: "{{ deb13cis_shell_executable }}"
+  changed_when: false
+  check_mode: false
+  register: discovered_dotfile_user_homes
+
 - name: "7.2.10 | PATCH | Ensure local interactive user dot files access is configured"
   when:
     - deb13cis_rule_7_2_10
     - deb13cis_disruption_high
-    - prelim_interactive_users_home.stdout_lines | length > 0
+    - discovered_dotfile_user_homes.stdout_lines | length > 0
   tags:
     - level1-server
     - level1-workstation
@@ -364,7 +384,12 @@
     - name: "7.2.10 | AUDIT | Ensure local interactive user dot files access is configured"
       ansible.builtin.shell: |
         set -o pipefail
-        find {{ prelim_interactive_users_home.stdout_lines | list | join(' ') }} -name "\.*" -type f
+        for l_home in {{ discovered_dotfile_user_homes.stdout_lines | map('quote') | join(' ') }}; do
+          case "$(findmnt -no FSTYPE --target "$l_home" 2>/dev/null)" in
+            nfs|nfs4|cifs|smbfs|smb3|fuse.sshfs|afs|ncpfs|glusterfs|ceph) continue ;;
+          esac
+          [ -d "$l_home" ] && find "$l_home" -xdev -type f -name '.*'
+        done
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
@@ -414,8 +439,10 @@
         - name: "7.2.10 | AUDIT | Ensure local interactive user dot files access is configured | Changes files ownerships"
           ansible.builtin.file:
             path: "{{ item }}"
-            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='uid') | last }}"
-            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='gid') | last }}"
+            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', item_home_dir) | map(attribute='uid') | first }}"
+            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', item_home_dir) | map(attribute='gid') | first }}"
+          vars:
+            item_home_dir: "{{ item | regex_search('^(' ~ (discovered_dotfile_user_homes.stdout_lines | sort(reverse=true) | map('regex_escape') | join('|')) ~ ')(?=/)') }}"
           failed_when: discovered_dot_bash_history_to_ownership_change.state not in '[ file, absent ]'
           register: discovered_dot_bash_history_to_ownership_change
           loop: "{{ discovered_homedir_hidden_files.stdout_lines }}"
@@ -424,8 +451,10 @@
           ansible.builtin.file:
             path: '{{ item }}'
             mode: 'go-w'
-            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='uid') | last }}"
-            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='gid') | last }}"
+            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', item_home_dir) | map(attribute='uid') | first }}"
+            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', item_home_dir) | map(attribute='gid') | first }}"
+          vars:
+            item_home_dir: "{{ item | regex_search('^(' ~ (discovered_dotfile_user_homes.stdout_lines | sort(reverse=true) | map('regex_escape') | join('|')) ~ ')(?=/)') }}"
           with_items: "{{ discovered_homedir_hidden_files.stdout_lines }}"
 
         - name: "7.2.10 | AUDIT | Ensure local interactive user dot files access is configured | rename .forward or .rhosts files"
@@ -435,3 +464,63 @@
           ansible.builtin.command: "mv {{ item }} {{ item }}_CIS_TOBEREVIEWED"
           changed_when: true
           loop: "{{ discovered_homedir_hidden_files.stdout_lines }}"
+
+- name: "7.2.11 | PATCH | Ensure local interactive user dot directories access is configured"
+  when:
+    - deb13cis_rule_7_2_11
+    - deb13cis_disruption_high
+    - discovered_dotfile_user_homes.stdout_lines | length > 0
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_7.2.11
+    - user
+    - NIST800-53R5_AC-6
+  vars:
+    warn_control_id: '7.2.11'
+  block:
+    - name: "7.2.11 | AUDIT | Ensure local interactive user dot directories access is configured"
+      ansible.builtin.shell: |
+        set -o pipefail
+        for l_home in {{ discovered_dotfile_user_homes.stdout_lines | map('quote') | join(' ') }}; do
+          case "$(findmnt -no FSTYPE --target "$l_home" 2>/dev/null)" in
+            nfs|nfs4|cifs|smbfs|smb3|fuse.sshfs|afs|ncpfs|glusterfs|ceph) continue ;;
+          esac
+          [ -d "$l_home" ] && find "$l_home" -xdev -type d -name '.*'
+        done
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_homedir_hidden_directories.rc not in [ 0, 1 ]
+      check_mode: false
+      register: discovered_homedir_hidden_directories
+
+    - name: "7.2.11 | AUDIT | Ensure local interactive user dot directories access is configured | Warning on directories found"
+      when:
+        - discovered_homedir_hidden_directories.stdout | length > 0
+        - not deb13cis_dotperm_ansiblemanaged
+      ansible.builtin.debug:
+        msg:
+          - "Warning!! Please investigate that hidden directories found in users home directories match control requirements."
+
+    - name: "7.2.11 | AUDIT | Ensure local interactive user dot directories access is configured | Set warning count"
+      when:
+        - discovered_homedir_hidden_directories.stdout | length > 0
+        - not deb13cis_dotperm_ansiblemanaged
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+
+    - name: "7.2.11 | PATCH | Ensure local interactive user dot directories access is configured | Changes directories mode"
+      when:
+        - discovered_homedir_hidden_directories.stdout | length > 0
+        - deb13cis_dotperm_ansiblemanaged
+      ansible.builtin.file:
+        path: "{{ item }}"
+        mode: "{{ (item | basename == '.ssh') | ternary('go-rwx', 'g-w,o-rwx') }}"
+        owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', item_home_dir) | map(attribute='uid') | first }}"
+        group: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', item_home_dir) | map(attribute='gid') | first }}"
+      vars:
+        item_home_dir: "{{ item | regex_search('^(' ~ (discovered_dotfile_user_homes.stdout_lines | sort(reverse=true) | map('regex_escape') | join('|')) ~ ')(?=/)') }}"
+      loop: "{{ discovered_homedir_hidden_directories.stdout_lines }}"

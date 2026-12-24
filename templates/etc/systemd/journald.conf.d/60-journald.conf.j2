@@ -1,19 +1,14 @@
 {{ file_managed_by_ansible }}
 
 # File created for CIS benchmark
-# CIS rule 6_1_1_1_2
+# CIS rules 6_1_1_1_6 and 6_1_1_1_7
 [Journal]
-{% if deb13cis_rule_6_1_1_1_4 and deb13cis_syslog == 'journald' %}
-# Set ForwardToSyslog CIS rule 6_1_1_1_4
-ForwardToSyslog=no
-{% endif %}
-
-{% if deb13cis_rule_6_1_1_1_5 %}
-# Set persistent storage CIS rule 6_1_1_1_5
+{% if deb13cis_rule_6_1_1_1_6 %}
+# Set persistent storage CIS rule 6_1_1_1_6
 Storage=persistent
 {% endif %}
 
-{% if deb13cis_rule_6_1_1_1_6 %}
-# Set compress CIS rule 6_1_1_1_6
+{% if deb13cis_rule_6_1_1_1_7 %}
+# Set compress CIS rule 6_1_1_1_7
 Compress=yes
 {% endif %}

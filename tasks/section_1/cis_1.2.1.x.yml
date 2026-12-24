@@ -81,13 +81,16 @@
     - level1-server
     - level1-workstation
     - automated
-    - audit
+    - patch
     - rule_1.2.1.3
   block:
     - name: "1.2.1.3 | AUDIT | Ensure access to gpg key files are configured | find gpg keyfiles"
       ansible.builtin.find:
-        path: /usr/share/keyrings
-        patterns: "*.gpg"
+        paths:
+          - /usr/share/keyrings
+          - /etc/apt/trusted.gpg.d
+        patterns: "*gpg"
+        follow: true
       register: discovered_gpg_files
 
     - name: "1.2.1.3 | PATCH | Ensure access to gpg key files are configured | adjust gpg files perms"
@@ -98,13 +101,25 @@
         mode: 'u-x,go-wx'
       loop: "{{ discovered_gpg_files.files }}"
 
-    - name: "1.2.1.3 | PATCH | Ensure access to gpg key files are configured | adjust sources"
+    - name: "1.2.1.3 | AUDIT | Ensure access to gpg key files are configured | find Signed-By key files"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -rhoiP '(signed-by=|^Signed-By:\s*)\K/[^]\s,]+' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | sort -u | while read -r f; do [ -f "$f" ] && echo "$f"; done
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_signed_by_keyfiles.rc not in [ 0, 1, 2 ]
+      check_mode: false
+      register: discovered_signed_by_keyfiles
+
+    - name: "1.2.1.3 | PATCH | Ensure access to gpg key files are configured | adjust Signed-By key files"
+      when: item is not match('/(usr/share/keyrings|etc/apt/trusted\.gpg\.d)/')
       ansible.builtin.file:
-        path: "{{ item.path }}"
+        path: "{{ item }}"
         owner: root
         group: root
         mode: 'u-x,go-wx'
-      loop: "{{ prelim_apt_repo_files.files }}"
+      loop: "{{ discovered_signed_by_keyfiles.stdout_lines }}"
 
 - name: "1.2.1.4 | PATCH | Ensure access to /etc/apt/trusted.gpg.d directory is configured"
   when: deb13cis_rule_1_2_1_4
@@ -199,3 +214,143 @@
     group: root
     mode: 'u-x,go-wx'
   loop: "{{ prelim_apt_repo_files.files }}"
+
+- name: "1.2.1.10 | PATCH | Ensure repositories are set to https in /etc/apt/sources.list"
+  when: deb13cis_rule_1_2_1_10
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.2.1.10
+    - apt
+    - NIST800-53R5_SC-8
+  block:
+    - name: "1.2.1.10 | AUDIT | Ensure repositories are set to https in /etc/apt/sources.list | check file exists"
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list
+      register: discovered_apt_sources_list
+
+    - name: "1.2.1.10 | PATCH | Ensure repositories are set to https in /etc/apt/sources.list | set https"
+      when: discovered_apt_sources_list.stat.exists
+      ansible.builtin.replace:
+        path: /etc/apt/sources.list
+        regexp: '^(deb(?:-src)?\s+(?:\[[^\]]*\]\s+)?)http:\/\/'
+        replace: '\1https://'
+
+- name: "1.2.1.11 | PATCH | Ensure repositories are set to https in /etc/apt/sources.list.d directory"
+  when: deb13cis_rule_1_2_1_11
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.2.1.11
+    - apt
+    - NIST800-53R5_SC-8
+  block:
+    - name: "1.2.1.11 | AUDIT | Ensure repositories are set to https in /etc/apt/sources.list.d directory | discover files"
+      ansible.builtin.find:
+        paths: /etc/apt/sources.list.d
+        patterns: '*.list,*.sources'
+      register: discovered_apt_sources_list_d_files
+
+    - name: "1.2.1.11 | PATCH | Ensure repositories are set to https in /etc/apt/sources.list.d directory | legacy list format"
+      when: item.path is search('\.list$')
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        regexp: '^(deb(?:-src)?\s+(?:\[[^\]]*\]\s+)?)http:\/\/'
+        replace: '\1https://'
+      loop: "{{ discovered_apt_sources_list_d_files.files }}"
+
+    - name: "1.2.1.11 | AUDIT | Ensure repositories are set to https in /etc/apt/sources.list.d directory | deb822 files with http URIs"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -lE '^URIs:.*[[:space:]]http://' /etc/apt/sources.list.d/*.sources
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_apt_http_sources.rc not in [ 0, 1, 2 ]
+      check_mode: false
+      register: discovered_apt_http_sources
+
+    - name: "1.2.1.11 | PATCH | Ensure repositories are set to https in /etc/apt/sources.list.d directory | deb822 sources format"
+      ansible.builtin.command: sed -i -E '/^URIs:/ s#([[:space:]])http://#\1https://#g' "{{ item }}"  # noqa: command-instead-of-module
+      changed_when: true
+      loop: "{{ discovered_apt_http_sources.stdout_lines }}"
+
+- name: "1.2.1.12 | PATCH | Ensure AllowInsecureRepositories is configured"
+  when: deb13cis_rule_1_2_1_12
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.2.1.12
+    - apt
+    - NIST800-53R5_CM-7
+  ansible.builtin.lineinfile:
+    path: /etc/apt/apt.conf.d/99-no-insecure-repositories
+    regexp: '^(#)?\s*Acquire::AllowInsecureRepositories'
+    line: 'Acquire::AllowInsecureRepositories "0";'
+    create: true
+    owner: root
+    group: root
+    mode: 'u-x,go-wx'
+
+- name: "1.2.1.13 | PATCH | Ensure AllowWeakRepositories is configured"
+  when: deb13cis_rule_1_2_1_13
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.2.1.13
+    - apt
+    - NIST800-53R5_CM-7
+  ansible.builtin.lineinfile:
+    path: /etc/apt/apt.conf.d/99-no-insecure-repositories
+    regexp: '^(#)?\s*Acquire::AllowWeakRepositories'
+    line: 'Acquire::AllowWeakRepositories "0";'
+    create: true
+    owner: root
+    group: root
+    mode: 'u-x,go-wx'
+
+- name: "1.2.1.14 | PATCH | Ensure AllowDowngradeToInsecureRepositories is configured"
+  when: deb13cis_rule_1_2_1_14
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.2.1.14
+    - apt
+    - NIST800-53R5_CM-7
+  ansible.builtin.lineinfile:
+    path: /etc/apt/apt.conf.d/99-no-insecure-repositories
+    regexp: '^(#)?\s*Acquire::AllowDowngradeToInsecureRepositories'
+    line: 'Acquire::AllowDowngradeToInsecureRepositories "0";'
+    create: true
+    owner: root
+    group: root
+    mode: 'u-x,go-wx'
+
+- name: "1.2.1.15 | PATCH | Ensure Acquire::Check-Date is configured"
+  when: deb13cis_rule_1_2_1_15
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_1.2.1.15
+    - apt
+    - NIST800-53R5_CM-7
+  ansible.builtin.lineinfile:
+    path: /etc/apt/apt.conf.d/99-no-insecure-repositories
+    regexp: '^(#)?\s*Acquire::Check-Date'
+    line: 'Acquire::Check-Date "true";'
+    create: true
+    owner: root
+    group: root
+    mode: 'u-x,go-wx'
