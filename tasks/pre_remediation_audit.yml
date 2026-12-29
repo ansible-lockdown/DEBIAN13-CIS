@@ -6,7 +6,7 @@
   ansible.builtin.include_tasks:
     file: LE_audit_setup.yml
 
-- name: Pre Audit Setup | Ensure existence of {{ audit_conf_dir }} # noqa name[template]
+- name: Pre Audit Setup | Ensure existence of {{ audit_conf_dir }}  # noqa name[template]
   ansible.builtin.file:
     path: "{{ audit_conf_dir }}"
     mode: 'go-w'
@@ -49,7 +49,7 @@
     extra_opts: "{{ (audit_conf_source is contains('github')) | ternary('--strip-components=1', []) }}"
 
 - name: Pre Audit Setup | Check the audit binary is available
-  when: run_audit
+  when: run_audit or audit_only
   block:
     - name: Pre Audit Setup | Check for the audit binary
       ansible.builtin.stat:
@@ -63,7 +63,7 @@
         msg: "Audit has been selected: unable to find the audit binary at {{ audit_bin }}"
 
 - name: Pre Audit Setup | Copy ansible default vars values to test audit
-  when: run_audit
+  when: run_audit or audit_only
   tags:
     - syver_template
     - run_audit
@@ -72,13 +72,15 @@
     dest: "{{ audit_vars_path }}"
     mode: 'go-rwx'
 
-- name: Pre Audit | Run pre_remediation audit {{ benchmark }} # noqa name[template]
-  ansible.builtin.shell: |  # noqa yaml[line-length]
+- name: Pre Audit | Run pre_remediation audit {{ benchmark }}  # noqa name[template]
+  ansible.builtin.shell: |
     set -o pipefail
-    umask 0022 && {{ audit_conf_dir }}/run_audit.sh -v {{ audit_vars_path }} -f {{ audit_format }} -m {{ audit_max_concurrent }} -o {{ pre_audit_outfile }} -g "{{ group_names }}"
+    umask 0022 && {{ audit_conf_dir }}/run_audit.sh -v {{ audit_vars_path }} -f {{ audit_format }} -m {{ audit_max_concurrent }} -o {{ pre_audit_outfile }} -g "{{ group_names }}" {{ (audit_system_type | default('Server') | lower == 'workstation') | ternary('-w', '') }}  # noqa yaml[line-length]
   args:
     executable: "{{ deb13cis_shell_executable }}"
   changed_when: true
+  failed_when: pre_audit_run.rc | default(0) != 0
+  register: pre_audit_run
   environment:
     AUDIT_BIN: "{{ audit_bin }}"
     AUDIT_CONTENT_LOCATION: "{{ audit_conf_dest | default('/opt') }}"
@@ -87,7 +89,7 @@
 - name: Pre Audit | Audit not run in check mode
   when: ansible_check_mode
   ansible.builtin.set_fact:
-    pre_audit_results: not run in check mode
+    pre_audit_results: "not run in check mode"
 
 - name: Pre Audit | Capture audit data if json format
   when:
@@ -101,7 +103,7 @@
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
-      check_mode: false
+      failed_when: pre_audit_summary_json.rc not in [0, 1]
       register: pre_audit_summary_json
 
     - name: Pre Audit | Set Fact for audit summary
@@ -116,11 +118,10 @@
     - name: Pre Audit | Capture audit data if documentation format
       ansible.builtin.shell: |
         set -o pipefail
-        tail -2 "{{ pre_audit_outfile }}"  | tac | tr '\n' ' '
+        tail -2 "{{ pre_audit_outfile }}" | tac | tr '\n' ' '
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
-      check_mode: false
       register: pre_audit_summary_documentation
 
     - name: Pre Audit | Set Fact for audit summary

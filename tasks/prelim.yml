@@ -33,14 +33,14 @@
   tags: always
   block:
     - name: "PRELIM | AUDIT | Capture UID_MIN from /etc/login.defs"
-      ansible.builtin.command: awk '/^UID_MIN/ {print $2}' /etc/login.defs
+      ansible.builtin.command: awk '/^UID_MIN/ {print $2; exit}' /etc/login.defs
       changed_when: false
       failed_when: prelim_uid_min_id.rc not in [ 0, 2 ]
       check_mode: false
       register: prelim_uid_min_id
 
     - name: "PRELIM | AUDIT | Capture UID_MAX from /etc/login.defs"
-      ansible.builtin.command: awk '/^UID_MAX/ {print $2}' /etc/login.defs
+      ansible.builtin.command: awk '/^UID_MAX/ {print $2; exit}' /etc/login.defs
       changed_when: false
       failed_when: prelim_uid_max_id.rc not in [ 0, 2 ]
       check_mode: false
@@ -398,6 +398,7 @@
 
 - name: "PRELIM | AUDIT | Gather the package facts after prelim"
   tags: always
+  no_log: "{{ deb13cis_package_facts_no_log }}"
   ansible.builtin.package_facts:
     manager: auto
 

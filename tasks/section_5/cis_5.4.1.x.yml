@@ -270,7 +270,7 @@
     - name: "5.4.1.6 | AUDIT | Ensure all users last password change date is in the past | Get list of users with last changed pw date in the future"
       ansible.builtin.shell: |
         set -o pipefail
-        cat /etc/shadow | awk -F: '{if($3>{{ discovered_current_epoch.stdout }})print$1}'
+        awk -F: '$2 ~ /^[$].+[$]/ && $3 > {{ discovered_current_epoch.stdout }} {print $1}' /etc/shadow
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false

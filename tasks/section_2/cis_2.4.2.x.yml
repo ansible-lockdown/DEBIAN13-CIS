@@ -10,29 +10,28 @@
     - rule_2.4.2.1
     - cron
   block:
-    - name: "2.4.2.1 | PATCH | Ensure access to at is configured | Remove at.deny"
-      ansible.builtin.file:
-        path: /etc/at.deny
-        state: absent
+    - name: "2.4.2.1 | AUDIT | Ensure access to at is configured | Check for the daemon group"
+      ansible.builtin.getent:
+        database: group
 
-    - name: "2.4.2.1 | PATCH | Ensure access to at is configured | Check for at.allow"
+    - name: "2.4.2.1 | AUDIT | Ensure access to at is configured | Check for at.allow"
       ansible.builtin.stat:
         path: /etc/at.allow
       register: discovered_at_allow_status
 
-    - name: "2.4.2.1 | PATCH | Ensure access to at is configured | Create at.allow if doesn't exist"
-      when: not discovered_at_allow_status.stat.exists
+    - name: "2.4.2.1 | PATCH | Ensure access to at is configured | Create or update at.allow"
       ansible.builtin.file:
         path: /etc/at.allow
         owner: root
-        group: root
+        group: "{{ 'daemon' if 'daemon' in ansible_facts['getent_group'] else 'root' }}"
         mode: 'u-x,g-wx,o-rwx'
-        state: touch
+        state: "{{ discovered_at_allow_status.stat.exists | ternary('file', 'touch') }}"
 
-    - name: "2.4.2.1 | PATCH | Ensure access to at is configured | update at.allow if exists"
-      when: discovered_at_allow_status.stat.exists
+    - name: "2.4.2.1 | PATCH | Ensure access to at is configured | Set at.deny permissions if it exists"
       ansible.builtin.file:
-        path: /etc/at.allow
+        path: /etc/at.deny
         owner: root
-        group: root
+        group: "{{ 'daemon' if 'daemon' in ansible_facts['getent_group'] else 'root' }}"
         mode: 'u-x,g-wx,o-rwx'
+      failed_when: discovered_at_deny.state not in ['file', 'absent']
+      register: discovered_at_deny

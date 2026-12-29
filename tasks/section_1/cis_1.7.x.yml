@@ -41,8 +41,8 @@
         group: root
         mode: 'u-x,go-wx'
       loop:
-        - { regexp: '^user-db:user', line: 'user-db:user', insertafter: EOF }
-        - { regexp: '^system-db:{{ deb13cis_dconf_db_name }}', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: 'user-db:user' }
+        - { regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
+        - { regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: 'user-db:user' }
 
     - name: "1.7.1 | PATCH | Ensure GDM login banner is configured | lock settings"
       ansible.builtin.lineinfile:
@@ -138,8 +138,8 @@
         group: root
         mode: 'u-x,go-wx'
       loop:
-        - { regexp: '^user-db:user', line: 'user-db:user', insertafter: EOF }
-        - { regexp: '^system-db:{{ deb13cis_dconf_db_name }}', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: 'user-db:user' }
+        - { regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
+        - { regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: 'user-db:user' }
 
     - name: "1.7.2 | PATCH | Ensure GDM disable-user-list is configured | lock setting"
       ansible.builtin.lineinfile:
@@ -210,8 +210,8 @@
         group: root
         mode: 'u-x,go-wx'
       loop:
-        - { regexp: 'user-db:user', line: 'user-db:user' }
-        - { regexp: 'system-db:{{ deb13cis_dconf_db_name }}', line: 'system-db:{{ deb13cis_dconf_db_name }}', after: '^user-db.*' }
+        - { regexp: '^\s*user-db:user\s*$', line: 'user-db:user' }
+        - { regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', after: '^user-db.*' }
 
     - name: "1.7.3 | PATCH | Ensure GDM screen lock is configured | make directories"
       ansible.builtin.file:
@@ -449,12 +449,26 @@
     - rule_1.7.7
     - gnome
     - xwayland
-  ansible.builtin.lineinfile:
-    path: /etc/gdm3/custom.conf
-    regexp: WaylandEnable\s*=\s*true
-    line: WaylandEnable=false
-    insertafter: '^\[daemon\]'
-    create: true
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
+  block:
+    - name: "1.7.7 | AUDIT | Ensure Xwayland is configured | Check for the GDM configuration file"
+      ansible.builtin.stat:
+        path: /etc/gdm3/daemon.conf
+      register: discovered_gdm_daemon_conf
+
+    - name: "1.7.7 | PATCH | Ensure Xwayland is configured | Comment out WaylandEnable=true"
+      when: discovered_gdm_daemon_conf.stat.exists
+      ansible.builtin.replace:
+        path: /etc/gdm3/daemon.conf
+        regexp: '(?i)^([ \t]*WaylandEnable[ \t]*=[ \t]*true\b.*)$'
+        replace: '# \1'
+
+    - name: "1.7.7 | PATCH | Ensure Xwayland is configured | Set WaylandEnable in the daemon block"
+      when: discovered_gdm_daemon_conf.stat.exists
+      ansible.builtin.lineinfile:
+        path: /etc/gdm3/daemon.conf
+        regexp: '(?i)^\s*WaylandEnable\s*='
+        line: WaylandEnable=false
+        insertafter: '^\[daemon\]'
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'

@@ -119,6 +119,7 @@
 
 - name: "Gather the package facts"
   tags: always
+  no_log: "{{ deb13cis_package_facts_no_log }}"
   ansible.builtin.package_facts:
     manager: auto
 

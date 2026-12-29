@@ -168,11 +168,11 @@
         regexp: "{{ item }}"
         replace: '#\1'
       loop:
-        - '^(\s*SystemMaxUse\s*=.*)'
-        - '^(\s*SystemKeepFree\s*=.*)'
-        - '^(\s*RuntimeMaxUse\s*=)'
-        - '^(\s*RuntimeKeepFree\s*=.*)'
-        - '^(\s*MaxFileSec\s*=.*)'
+        - '^([ \t]*SystemMaxUse\s*=.*)'
+        - '^([ \t]*SystemKeepFree\s*=.*)'
+        - '^([ \t]*RuntimeMaxUse\s*=)'
+        - '^([ \t]*RuntimeKeepFree\s*=.*)'
+        - '^([ \t]*MaxFileSec\s*=.*)'
       notify: Restart journald
 
 - name: "6.1.1.1.6 | PATCH | Ensure journald Storage is configured"
@@ -199,7 +199,7 @@
     - name: "6.1.1.1.6 | PATCH | Ensure journald Storage is configured | comment out current entries"
       ansible.builtin.replace:
         path: /etc/systemd/journald.conf
-        regexp: (?i)^(\s*storage=)
+        regexp: (?i)^([ \t]*storage=)
         replace: '#\1'
       notify: Restart journald
 
@@ -231,6 +231,6 @@
     - name: "6.1.1.1.7 | PATCH | Ensure journald Compress is configured | comment out current entries"
       ansible.builtin.replace:
         path: /etc/systemd/journald.conf
-        regexp: (?i)^(\s*compress=)
+        regexp: (?i)^([ \t]*compress=)
         replace: '#\1'
       notify: Restart journald
