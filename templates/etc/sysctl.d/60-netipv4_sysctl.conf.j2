@@ -73,3 +73,7 @@ net.ipv4.conf.default.log_martians = 1
 # CIS 3.3.1.18
 net.ipv4.tcp_syncookies = 1
 {% endif %}
+{% if deb13cis_rule_3_3_1_19 %}
+# CIS 3.3.1.19
+net.ipv4.conf.all.route_localnet = 0
+{% endif %}

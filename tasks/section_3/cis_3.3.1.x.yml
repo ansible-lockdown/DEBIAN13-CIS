@@ -5,7 +5,7 @@
     - not deb13cis_is_router
     - deb13cis_rule_3_3_1_1
   tags:
-    - level2-server
+    - level1-server
     - level1-workstation
     - automated
     - sysctl
@@ -397,5 +397,26 @@
         deb13cis_flush_ipv4_route: true
 
     - name: "3.3.1.18 | PATCH | Ensure net.ipv4.tcp_syncookies is configured"
+      ansible.builtin.debug:
+        msg: "Control being set via post action 'Update sysctl' which writes to /etc/sysctl.d/60-netipv4_sysctl.conf"
+
+- name: "3.3.1.19 | PATCH | Ensure net.ipv4.conf.all.route_localnet is configured"
+  when: deb13cis_rule_3_3_1_19
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - sysctl
+    - patch
+    - rule_3.3.1.19
+    - route_localnet
+    - NIST800-53R5_CM-6
+  block:
+    - name: "3.3.1.19 | PATCH | Ensure net.ipv4.conf.all.route_localnet is configured | Set Fact"
+      ansible.builtin.set_fact:
+        deb13cis_sysctl_update: true
+        deb13cis_flush_ipv4_route: true
+
+    - name: "3.3.1.19 | PATCH | Ensure net.ipv4.conf.all.route_localnet is configured"
       ansible.builtin.debug:
         msg: "Control being set via post action 'Update sysctl' which writes to /etc/sysctl.d/60-netipv4_sysctl.conf"

@@ -287,3 +287,38 @@
         - discovered_tipc_unload.stderr | default('') is search('in use')
       ansible.builtin.set_fact:
         change_requires_reboot: true
+
+- name: "3.2.7 | AUDIT | Ensure unneeded network protocol kernel modules are not available"
+  when: deb13cis_rule_3_2_7
+  tags:
+    - level1-server
+    - level1-workstation
+    - manual
+    - audit
+    - rule_3.2.7
+    - unneeded_network_protocols
+  vars:
+    warn_control_id: '3.2.7'
+  block:
+    - name: "3.2.7 | AUDIT | Ensure unneeded network protocol kernel modules are not available | discover loaded net modules"
+      ansible.builtin.shell: |
+        set -o pipefail
+        lsmod | awk 'NR>1 {print $1}' | grep -Fxf <(find /lib/modules/"$(uname -r)"/kernel/net -type f -name '*.ko*' -printf '%f\n' 2>/dev/null | sed -E 's/\.ko(\.[xg]z|\.zst)?$//' | tr '-' '_' | sort -u)
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_net_modules_loaded.rc not in [0, 1]
+      check_mode: false
+      register: discovered_net_modules_loaded
+
+    - name: "3.2.7 | AUDIT | Ensure unneeded network protocol kernel modules are not available | output warning"
+      when: discovered_net_modules_loaded.stdout | length > 0
+      ansible.builtin.debug:
+        msg:
+          - "Warning!! Loaded network protocol kernel modules found that need review against the site list. This is a manual task"
+          - "{{ discovered_net_modules_loaded.stdout_lines }}"
+
+    - name: "3.2.7 | AUDIT | Ensure unneeded network protocol kernel modules are not available | capture warning"
+      when: discovered_net_modules_loaded.stdout | length > 0
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml

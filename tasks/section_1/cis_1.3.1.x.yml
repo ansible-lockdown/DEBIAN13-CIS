@@ -100,7 +100,7 @@
         msg: Changed! The profiles in /etc/apparmor.d were set to enforcing
       changed_when: true
 
-- name: "1.3.1.4 | PATCH | Ensure apparmor_restrict_unprivileged_unconfined is enabled"
+- name: "1.3.1.4 | PATCH | Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled"
   when:
     - deb13cis_rule_1_3_1_4
     - not deb13cis_apparmor_disable
@@ -112,27 +112,27 @@
     - rule_1.3.1.4
     - apparmor
   block:
-    - name: "1.3.1.4 | AUDIT | Ensure apparmor_restrict_unprivileged_unconfined is enabled | find files"
+    - name: "1.3.1.4 | AUDIT | Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled | find files"
       ansible.builtin.find:
         path: /etc/sysctl.d
         file_type: file
         patterns: "*.conf"
         read_whole_file: true
-        contains: ^\s*apparmor_restrict_unprivileged_unconfined\s*=\s*\d
+        contains: (?m)^\s*kernel\.apparmor_restrict_unprivileged_unconfined\s*=\s*\d
       register: discovered_apparmor_sysctl
 
-    - name: "1.3.1.4 | AUDIT | Ensure apparmor_restrict_unprivileged_unconfined is enabled | comment out files"
+    - name: "1.3.1.4 | AUDIT | Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled | comment out files"
       when: item.path != '/etc/sysctl.d/60-kernel_sysctl.conf'
       ansible.builtin.replace:
         path: "{{ item.path }}"
-        regexp: (apparmor_restrict_unprivileged_unconfined\s*=\s*\d)
+        regexp: ^([ \t]*kernel\.apparmor_restrict_unprivileged_unconfined[ \t]*=[ \t]*\d)
         replace: '#\1 # Commented out for CIS 1.3.1.4 - set in /etc/sysctl.d/60-kernel_sysctl.conf'
       loop: "{{ discovered_apparmor_sysctl.files }}"
 
-    - name: "1.3.1.4 | AUDIT | Ensure apparmor_restrict_unprivileged_unconfined is enabled"
+    - name: "1.3.1.4 | AUDIT | Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled"
       ansible.builtin.set_fact:
         deb13cis_sysctl_update: true
 
-    - name: "1.3.1.4 | PATCH | Ensure apparmor_restrict_unprivileged_unconfined is enabled"
+    - name: "1.3.1.4 | PATCH | Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled"
       ansible.builtin.debug:
         msg: "Control being set via Handler 'update sysctl' which writes to /etc/sysctl.d/60-kernel_sysctl.conf"

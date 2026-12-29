@@ -122,11 +122,6 @@
   ansible.builtin.package_facts:
     manager: auto
 
-- name: "Include OS specific variables"
-  tags: always
-  ansible.builtin.include_vars:
-    file: "{{ ansible_facts['distribution'] }}.yml"
-
 - name: "Include preliminary steps"
   tags:
     - prelim_tasks
@@ -178,14 +173,14 @@
     file: auditd.yml
 
 - name: "Run post remediation tasks"
-  tags:
-    - post_tasks
-    - always
+  tags: post_tasks
   ansible.builtin.import_tasks:
     file: post.yml
 
 - name: "Run post_remediation audit"
-  when: run_audit
+  when:
+    - run_audit
+    - not ansible_check_mode
   tags: always
   ansible.builtin.import_tasks:
     file: post_remediation_audit.yml
@@ -219,12 +214,16 @@
   when:
     - fetch_audit_output
     - run_audit
+    - pre_audit_results is defined or post_audit_results is defined
   tags: always
   ansible.builtin.import_tasks:
     file: fetch_audit_output.yml
 
 - name: "Show Audit Summary"
-  when: run_audit
+  when:
+    - run_audit
+    - pre_audit_results is defined
+    - post_audit_results is defined
   tags: always
   ansible.builtin.debug:
     msg: "{{ audit_results.split('\n') }}"

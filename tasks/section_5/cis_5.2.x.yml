@@ -11,9 +11,7 @@
     - rule_5.2.1
     - NIST800-53R5_AC-6
   ansible.builtin.package:
-    name:
-      - sudo
-      - libsss-sudo
+    name: "{{ ['sudo'] + (['sudo-rs'] if deb13cis_sudo_package == 'sudo-rs' else []) + (['libsss-sudo', 'sssd'] if deb13cis_sudo_sssd else []) }}"
     state: present
     lock_timeout: "{{ deb13cis_apt_lock_timeout }}"
 
@@ -70,11 +68,58 @@
     - rule_5.2.3
     - NIST800-53R5_AU-3
     - NIST800-53R5_AU-12
-  ansible.builtin.lineinfile:
-    path: /etc/sudoers
-    regexp: ^Defaults\s*logfile=
-    line: Defaults logfile="{{ deb13cis_sudolog_location }}"
-    validate: '/usr/sbin/visudo -cf %s'
+  block:
+    - name: "5.2.3 | PATCH | Ensure sudo log file exists | Classic sudo logfile"
+      when: deb13cis_sudo_package != 'sudo-rs'
+      ansible.builtin.lineinfile:
+        path: /etc/sudoers
+        regexp: ^Defaults\s*logfile=
+        line: Defaults logfile="{{ deb13cis_sudolog_location }}"
+        validate: '/usr/sbin/visudo -cf %s'
+
+    - name: "5.2.3 | PATCH | Ensure sudo log file exists | Comment out logfile, not supported by sudo-rs"
+      when: deb13cis_sudo_package == 'sudo-rs'
+      ansible.builtin.replace:
+        path: /etc/sudoers
+        regexp: '^(Defaults[ \t]+logfile=)'
+        replace: '# \1'
+        validate: '/usr/sbin/visudo -cf %s'
+
+    - name: "5.2.3 | PATCH | Ensure sudo log file exists | Route sudo events to the log file with rsyslog"
+      when:
+        - deb13cis_sudo_package == 'sudo-rs'
+        - deb13cis_syslog == 'rsyslog'
+        - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
+      block:
+        - name: "5.2.3 | PATCH | Ensure sudo log file exists | Ensure rsyslog.d exists"
+          ansible.builtin.file:
+            path: /etc/rsyslog.d
+            state: directory
+            owner: root
+            group: root
+            mode: 'u+rwx,go-w'
+
+        - name: "5.2.3 | PATCH | Ensure sudo log file exists | rsyslog authpriv rule"
+          ansible.builtin.copy:
+            dest: /etc/rsyslog.d/30-sudo.conf
+            content: |
+              # CIS 5.2.3 - durable sudo event capture
+              authpriv.* {{ deb13cis_sudolog_location }}
+            owner: root
+            group: root
+            mode: 'u-x,go-wx'
+          notify: Restart syslog service
+
+    - name: "5.2.3 | PATCH | Ensure sudo log file exists | Log file permissions"
+      when: deb13cis_sudo_package == 'sudo-rs'
+      ansible.builtin.file:
+        path: "{{ deb13cis_sudolog_location }}"
+        state: touch
+        owner: root
+        group: adm
+        mode: 'u-x,g-wx,o-rwx'
+        access_time: preserve
+        modification_time: preserve
 
 - name: "5.2.4 | PATCH | Ensure users must provide password for escalation"
   when:
@@ -97,18 +142,18 @@
         executable: "{{ deb13cis_shell_executable }}"
       become: true
       changed_when: false
-      failed_when: false
+      failed_when: discovered_sudoers_nopasswd.rc not in [0, 1]
       check_mode: false
-      register: discovered_sudo_nopasswd
+      register: discovered_sudoers_nopasswd
 
     - name: "5.2.4 | PATCH | Ensure users must provide password for escalation"
-      when: discovered_sudo_nopasswd.stdout | length > 0
+      when: discovered_sudoers_nopasswd.stdout | length > 0
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^((?!#|{% for name in deb13cis_sudoers_exclude_nopasswd_list %}{{ name }}{% if not loop.last -%}|{%- endif -%}{% endfor %}).*)NOPASSWD(.*)'
-        replace: '\1PASSWD\2'
+        regexp: '^([ \t]*(?:#{% if deb13cis_sudoers_exclude_nopasswd_list | length > 0 %}|(?:{{ deb13cis_sudoers_exclude_nopasswd_list | map("regex_escape") | join("|") }})[ \t]{% endif %})[^\n]*)|\bNO(PASSWD)\b'
+        replace: '\1\2'
         validate: '/usr/sbin/visudo -cf %s'
-      loop: "{{ discovered_sudo_nopasswd.stdout_lines }}"
+      loop: "{{ discovered_sudoers_nopasswd.stdout_lines | unique }}"
 
 - name: "5.2.5 | PATCH | Ensure re-authentication for privilege escalation is not disabled globally"
   when:
@@ -169,21 +214,21 @@
       register: discovered_sudo_timeout_files
 
     - name: "5.2.6 | PATCH | Ensure sudo timestamp_timeout is configured | Set value if no results"
+      when: discovered_sudo_timeout_files.stdout | length == 0
       ansible.builtin.lineinfile:
         path: /etc/sudoers
         regexp: 'Defaults timestamp_timeout='
         line: "Defaults timestamp_timeout={{ deb13cis_sudo_timestamp_timeout }}"
         validate: '/usr/sbin/visudo -cf %s'
-      when: discovered_sudo_timeout_files.stdout | length == 0
 
     - name: "5.2.6 | PATCH | Ensure sudo timestamp_timeout is configured | Set value if has results"
+      when: discovered_sudo_timeout_files.stdout | length > 0
       ansible.builtin.replace:
         path: "{{ item }}"
         regexp: 'timestamp_timeout\s*=\s*-?\d+(\.\d+)?'
         replace: "timestamp_timeout={{ deb13cis_sudo_timestamp_timeout }}"
         validate: '/usr/sbin/visudo -cf %s'
       loop: "{{ discovered_sudo_timeout_files.stdout_lines }}"
-      when: discovered_sudo_timeout_files.stdout | length > 0
 
 - name: "5.2.7 | PATCH | Ensure access to the su command is restricted"
   when: deb13cis_rule_5_2_7

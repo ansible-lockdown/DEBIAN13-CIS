@@ -38,7 +38,7 @@
     enabled: true
     state: started
 
-- name: "6.1.2.3 | PATCH | Ensure journald is configured to send logs to rsyslog"
+- name: "6.1.2.3 | PATCH | Ensure rsyslog log file creation mode is configured"
   when:
     - deb13cis_rule_6_1_2_3
     - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
@@ -47,54 +47,7 @@
     - level1-workstation
     - automated
     - patch
-    - journald
     - rule_6.1.2.3
-    - NIST800-53R5_AC-3
-    - NIST800-53R5_AU-2
-    - NIST800-53R5_AU-4
-    - NIST800-53R5_AU-12
-    - NIST800-53R5_MP-2
-  block:
-    - name: "6.1.2.3 | PATCH | Ensure journald is configured to send logs to rsyslog | journald.conf"
-      ansible.builtin.lineinfile:
-        path: /etc/systemd/journald.conf
-        regexp: '^\s*#?\s*ForwardToSyslog\s*='
-        line: ForwardToSyslog=yes
-      notify:
-        - Restart journald
-        - Restart syslog service
-
-    - name: "6.1.2.3 | PATCH | Ensure journald is configured to send logs to rsyslog | conf.d directory"
-      ansible.builtin.file:
-        path: /etc/systemd/journald.conf.d
-        state: directory
-        owner: root
-        group: root
-        mode: 'u+x,go-w'
-
-    - name: "6.1.2.3 | PATCH | Ensure journald is configured to send logs to rsyslog | Drop-in sorted after the vendor syslog.conf"
-      ansible.builtin.copy:
-        content: |
-          [Journal]
-          ForwardToSyslog=yes
-        dest: /etc/systemd/journald.conf.d/zz-forward-to-syslog.conf
-        owner: root
-        group: root
-        mode: 'u-x,g-wx,o-rwx'
-      notify:
-        - Restart journald
-        - Restart syslog service
-
-- name: "6.1.2.4 | PATCH | Ensure rsyslog log file creation mode is configured"
-  when:
-    - deb13cis_rule_6_1_2_4
-    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
-  tags:
-    - level1-server
-    - level1-workstation
-    - automated
-    - patch
-    - rule_6.1.2.4
     - NIST800-53R5_AC-3
     - NIST800-53R5_AC-6
     - NIST800-53R5_MP-2
@@ -105,55 +58,54 @@
     line: '$FileCreateMode 0640'
   notify: Restart syslog service
 
-- name: "6.1.2.5 | PATCH | Ensure rsyslog logging is configured"
+- name: "6.1.2.4 | PATCH | Ensure rsyslog logging is configured"
   when:
-    - deb13cis_rule_6_1_2_5
-    - deb13cis_rsyslog_ansible_managed
+    - deb13cis_rule_6_1_2_4
     - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
     - manual
     - patch
-    - rule_6.1.2.5
+    - rule_6.1.2.4
     - NIST800-53R5_AU-2
     - NIST800-53R5_AU-7
     - NIST800-53R5_AU-12
     - rsyslog
   vars:
-    warn_control_id: '6.1.2.5'
+    warn_control_id: '6.1.2.4'
   block:
-    - name: "6.1.2.5 | AUDIT | Ensure rsyslog logging is configured | Find configuration file"
+    - name: "6.1.2.4 | AUDIT | Ensure rsyslog logging is configured | Find configuration file"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -r "*.emerg" /etc/* | cut -f1 -d":"
+        l_conf=$(grep -lrs '^\*\.emerg' /etc/rsyslog.conf /etc/rsyslog.d/ | head -n 1)
+        echo "${l_conf:-/etc/rsyslog.conf}"
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
-      failed_when: false
+      failed_when: discovered_rsyslog_config_path.rc not in [ 0, 1 ]
       check_mode: false
       register: discovered_rsyslog_config_path
 
-    - name: "6.1.2.5 | AUDIT | Ensure rsyslog logging is configured | Gather rsyslog current config"
+    - name: "6.1.2.4 | AUDIT | Ensure rsyslog logging is configured | Gather rsyslog current config"
       ansible.builtin.command: "cat {{ discovered_rsyslog_config_path.stdout }}"
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_rsyslog_config
 
-    - name: "6.1.2.5 | AUDIT | Ensure rsyslog logging is configured | Message out config"
+    - name: "6.1.2.4 | AUDIT | Ensure rsyslog logging is configured | Message out config"
       when: not deb13cis_rsyslog_ansible_managed
       ansible.builtin.debug:
         msg:
           - "Warning!! Below is the current logging configurations for rsyslog, please review"
           - "{{ discovered_rsyslog_config.stdout_lines }}"
 
-    - name: "6.1.2.5 | PATCH | Ensure rsyslog logging is configured | Set warning count"
+    - name: "6.1.2.4 | PATCH | Ensure rsyslog logging is configured | Set warning count"
       when: not deb13cis_rsyslog_ansible_managed
       ansible.builtin.import_tasks:
         file: warning_facts.yml
 
-    - name: "6.1.2.5 | PATCH | Ensure rsyslog logging is configured | Automated rsyslog configuration"
+    - name: "6.1.2.4 | PATCH | Ensure rsyslog logging is configured | Automated rsyslog configuration"
       when: deb13cis_rsyslog_ansible_managed
       ansible.builtin.lineinfile:
         path: "{{ discovered_rsyslog_config_path.stdout }}"
@@ -179,9 +131,9 @@
         label: "{{ item.line }}"
       notify: Restart syslog service
 
-- name: "6.1.2.6 | PATCH | Ensure rsyslog is configured to send logs to a remote log host"
+- name: "6.1.2.5 | PATCH | Ensure rsyslog is configured to send logs to a remote log host"
   when:
-    - deb13cis_rule_6_1_2_6
+    - deb13cis_rule_6_1_2_5
     - deb13cis_remote_log_server
     - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
@@ -189,7 +141,7 @@
     - level1-workstation
     - manual
     - patch
-    - rule_6.1.2.6
+    - rule_6.1.2.5
     - NIST800-53R5_AU-6
     - rsyslog
   ansible.builtin.blockinfile:
@@ -198,24 +150,25 @@
       ##Enable sending of logs over TCP add the following line:
       *.* @@{{ deb13cis_remote_log_host }}
     insertafter: EOF
+  notify: Restart syslog service
 
-- name: "6.1.2.7 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client"
+- name: "6.1.2.6 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client"
   when:
-    - deb13cis_rule_6_1_2_7
+    - deb13cis_rule_6_1_2_6
     - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
     - automated
     - patch
-    - rule_6.1.2.7
+    - rule_6.1.2.6
     - NIST800-53R5_AU-2
     - NIST800-53R5_AU-7
     - NIST800-53R5_AU-12
     - NIST800-53R5_CM-6
     - rsyslog
   block:
-    - name: "6.1.2.7 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client | When not a log host"
+    - name: "6.1.2.6 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client | When not a log host"
       when: not deb13cis_system_is_log_server
       ansible.builtin.replace:
         path: /etc/rsyslog.conf
@@ -226,7 +179,7 @@
         - '^(\$(InputTCP|InputRELP|UDP)ServerRun|input(type="imtcp" port=".*"))'
       notify: Restart syslog service
 
-    - name: "6.1.2.7 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client | When a log server"
+    - name: "6.1.2.6 | PATCH | Ensure rsyslog is not configured to receive logs from a remote client | When a log server"
       when: deb13cis_system_is_log_server
       ansible.builtin.lineinfile:
         path: /etc/rsyslog.conf
@@ -237,9 +190,9 @@
         - { regexp: '^\$InputTCPServerRun|^#\$InputTCPServerRun', line: '$InputTCPServerRun 514' }
       notify: Restart syslog service
 
-- name: "6.1.2.8 | PATCH | Ensure logrotate is configured"
+- name: "6.1.2.7 | PATCH | Ensure logrotate is configured"
   when:
-    - deb13cis_rule_6_1_2_8
+    - deb13cis_rule_6_1_2_7
     - "'logrotate' in ansible_facts['packages']"
   tags:
     - level1-server
@@ -247,29 +200,46 @@
     - manual
     - patch
     - logrotate
-    - rule_6.1.2.8
+    - rule_6.1.2.7
     - NIST800-53R5_AU-8
   block:
-    - name: "6.1.2.8 | AUDIT | Ensure logrotate is configured | Get logrotate settings"
+    - name: "6.1.2.7 | AUDIT | Ensure logrotate is configured | Get logrotate settings"
       ansible.builtin.find:
         paths: /etc/logrotate.d/
       register: discovered_log_rotate_conf
 
-    - name: "6.1.2.8 | PATCH | Ensure logrotate is configured | conf files"
+    - name: "6.1.2.7 | PATCH | Ensure logrotate is configured | conf files"
       ansible.builtin.replace:
         path: "{{ item.path }}"
         regexp: '^(\s*)(daily|weekly|monthly|yearly)$'
         replace: "\\1{{ deb13cis_logrotate }}"
       loop: "{{ discovered_log_rotate_conf.files }}"
 
-    - name: "6.1.2.8 | PATCH | Ensure logrotate is configured | logrotate.conf"
+    - name: "6.1.2.7 | PATCH | Ensure logrotate is configured | logrotate.conf"
       ansible.builtin.replace:
         path: /etc/logrotate.conf
         regexp: '^(\s*)(daily|weekly|monthly|yearly)$'
         replace: "\\1{{ deb13cis_logrotate }}"
 
-- name: "6.1.2.9 | PATCH | Ensure rsyslog-gnutls is installed"
-  when: deb13cis_rule_6_1_2_9
+- name: "6.1.2.8 | PATCH | Ensure rsyslog-gnutls is installed"
+  when: deb13cis_rule_6_1_2_8
+  tags:
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - rsyslog
+    - rule_6.1.2.8
+    - NIST800-53R5_AU-8
+  ansible.builtin.package:
+    name: rsyslog-gnutls
+    state: present
+    lock_timeout: "{{ deb13cis_apt_lock_timeout }}"
+
+- name: "6.1.2.9 | PATCH | Ensure rsyslog forwarding uses gtls"
+  when:
+    - deb13cis_rule_6_1_2_9
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
@@ -278,19 +248,22 @@
     - rsyslog
     - rule_6.1.2.9
     - NIST800-53R5_AU-8
-  ansible.builtin.package:
-    name: rsyslog-gnutls
-    state: present
-    lock_timeout: "{{ deb13cis_apt_lock_timeout }}"
+  ansible.builtin.template:
+    src: etc/rsyslog.d/40-forward.conf.j2
+    dest: /etc/rsyslog.d/40-forward.conf
+    owner: root
+    group: root
+    mode: 'u-x,go-wx'
+  notify: Restart syslog service
 
-- name: "6.1.2.10 | PATCH | Ensure rsyslog forwarding uses gtls"
+- name: "6.1.2.10 | PATCH | Ensure rsyslog CA certificates are configured"
   when:
     - deb13cis_rule_6_1_2_10
     - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
-    - automated
+    - manual
     - patch
     - rsyslog
     - rule_6.1.2.10
@@ -301,22 +274,4 @@
     owner: root
     group: root
     mode: 'u-x,go-wx'
-
-- name: "6.1.2.11 | PATCH | Ensure rsyslog CA certificates are configured"
-  when:
-    - deb13cis_rule_6_1_2_11
-    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
-  tags:
-    - level2-server
-    - level2-workstation
-    - manual
-    - patch
-    - rsyslog
-    - rule_6.1.2.11
-    - NIST800-53R5_AU-8
-  ansible.builtin.template:
-    src: etc/rsyslog.d/40-forward.conf.j2
-    dest: /etc/rsyslog.d/40-forward.conf
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
+  notify: Restart syslog service

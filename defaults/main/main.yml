@@ -40,7 +40,7 @@ deb13cis_legacy_boot: false
 ## Benchmark name used by auditing control role
 # The audit variable found at the base
 ## metadata for Audit benchmark
-benchmark_version: 'v1.0.0'
+benchmark_version: 'v1.1.0'
 
 benchmark: DEBIAN13-CIS
 
@@ -58,18 +58,6 @@ ansible_facts_path: /etc/ansible/facts.d
 ## Apt/dpkg lock timeout (seconds)
 # Used for apt-backed package tasks to wait for dpkg/apt locks.
 deb13cis_apt_lock_timeout: 180
-
-###
-### Settings for associated Audit role using Syver
-###
-
-###########################################
-### Syver is required on the remote host ###
-
-# moved to defaults/main.audit.yml
-
-### Syver Settings ##
-####### END ########
 
 # These variables correspond with the CIS rule IDs or paragraph numbers defined in
 # the CIS benchmark documents.
@@ -137,6 +125,12 @@ deb13cis_rule_1_2_1_6: true
 deb13cis_rule_1_2_1_7: true
 deb13cis_rule_1_2_1_8: true
 deb13cis_rule_1_2_1_9: true
+deb13cis_rule_1_2_1_10: true
+deb13cis_rule_1_2_1_11: true
+deb13cis_rule_1_2_1_12: true
+deb13cis_rule_1_2_1_13: true
+deb13cis_rule_1_2_1_14: true
+deb13cis_rule_1_2_1_15: true
 # Package updates
 deb13cis_rule_1_2_2_1: true
 
@@ -163,7 +157,6 @@ deb13cis_rule_1_5_9: true
 deb13cis_rule_1_5_10: true
 deb13cis_rule_1_5_11: true
 deb13cis_rule_1_5_12: true
-deb13cis_rule_1_5_13: true
 
 # Command line warning banners
 deb13cis_rule_1_6_1: true
@@ -172,6 +165,12 @@ deb13cis_rule_1_6_3: true
 deb13cis_rule_1_6_4: true
 deb13cis_rule_1_6_5: true
 deb13cis_rule_1_6_6: true
+deb13cis_rule_1_6_7: true
+deb13cis_rule_1_6_8: true
+deb13cis_rule_1_6_9: true
+deb13cis_rule_1_6_10: true
+deb13cis_rule_1_6_11: true
+deb13cis_rule_1_6_12: true
 
 # Gnome Display Manager
 deb13cis_rule_1_7_1: true
@@ -181,10 +180,6 @@ deb13cis_rule_1_7_4: true
 deb13cis_rule_1_7_5: true
 deb13cis_rule_1_7_6: true
 deb13cis_rule_1_7_7: true
-deb13cis_rule_1_7_8: true
-deb13cis_rule_1_7_9: true
-deb13cis_rule_1_7_10: true
-deb13cis_rule_1_7_11: true
 
 # Section 2 rules are controlling Services (Special Purpose Services, and service clients)
 ## Configure Server Services
@@ -256,6 +251,7 @@ deb13cis_rule_3_2_3: true
 deb13cis_rule_3_2_4: true
 deb13cis_rule_3_2_5: true
 deb13cis_rule_3_2_6: true
+deb13cis_rule_3_2_7: true
 # Network Kernel Parameters IPv4
 deb13cis_rule_3_3_1_1: true
 deb13cis_rule_3_3_1_2: true
@@ -275,6 +271,7 @@ deb13cis_rule_3_3_1_15: true
 deb13cis_rule_3_3_1_16: true
 deb13cis_rule_3_3_1_17: true
 deb13cis_rule_3_3_1_18: true
+deb13cis_rule_3_3_1_19: true
 # Network Kernel Parameters IPv6
 deb13cis_rule_3_3_2_1: true
 deb13cis_rule_3_3_2_2: true
@@ -318,6 +315,7 @@ deb13cis_rule_5_1_20: true
 deb13cis_rule_5_1_21: true
 deb13cis_rule_5_1_22: true
 deb13cis_rule_5_1_23: true
+deb13cis_rule_5_1_24: true
 # 5.2 Configure privilege escalation
 deb13cis_rule_5_2_1: true
 deb13cis_rule_5_2_2: true
@@ -330,6 +328,7 @@ deb13cis_rule_5_2_7: true
 deb13cis_rule_5_3_1_1: true
 deb13cis_rule_5_3_1_2: true
 deb13cis_rule_5_3_1_3: true
+deb13cis_rule_5_3_1_4: true
 # 5.3.2 Configure pam-auth-update profiles
 deb13cis_rule_5_3_2_1: true
 deb13cis_rule_5_3_2_2: true
@@ -390,11 +389,7 @@ deb13cis_rule_6_1_1_1_3: true
 deb13cis_rule_6_1_1_1_4: true
 deb13cis_rule_6_1_1_1_5: true
 deb13cis_rule_6_1_1_1_6: true
-# 6.1.1.2 Configure systemd-journal-remote
-deb13cis_rule_6_1_1_2_1: true
-deb13cis_rule_6_1_1_2_2: true
-deb13cis_rule_6_1_1_2_3: true
-deb13cis_rule_6_1_1_2_4: true
+deb13cis_rule_6_1_1_1_7: true
 # 6.1.2.x Configure Rsyslog
 deb13cis_rule_6_1_2_1: true
 deb13cis_rule_6_1_2_2: true
@@ -406,7 +401,6 @@ deb13cis_rule_6_1_2_7: true
 deb13cis_rule_6_1_2_8: true
 deb13cis_rule_6_1_2_9: true
 deb13cis_rule_6_1_2_10: true
-deb13cis_rule_6_1_2_11: true
 
 ## 6.2.2 Configure Logfiles
 deb13cis_rule_6_1_3_1: true
@@ -460,7 +454,6 @@ deb13cis_rule_6_2_3_33: true
 deb13cis_rule_6_2_3_34: true
 deb13cis_rule_6_2_3_35: true
 deb13cis_rule_6_2_3_36: true
-deb13cis_rule_6_2_3_37: true
 ## 6.2.4 Configure auditd File Access
 deb13cis_rule_6_2_4_1: true
 deb13cis_rule_6_2_4_2: true
@@ -504,13 +497,14 @@ deb13cis_rule_7_2_7: true
 deb13cis_rule_7_2_8: true
 deb13cis_rule_7_2_9: true
 deb13cis_rule_7_2_10: true
+deb13cis_rule_7_2_11: true
 
 ## Section 1 vars
 
-## Control 1.1.1.8
+## Control 1.1.1.10
 # We have found that some systems may have UAS kernel running and if it is
-# usb-storage will fail to be removed which is control 1.1.1.8. By default This
-# is set to false. By having this set to false control 1.1.1.8 will run but if UAS
+# usb-storage will fail to be removed which is control 1.1.1.10. By default This
+# is set to false. By having this set to false control 1.1.1.10 will run but if UAS
 # Is loaded you will receive a warning message instead of usb-storage being removed
 # and the playbook will have to be re-run with this switch set to true.
 # Default: false
@@ -573,12 +567,12 @@ deb13cis_kptr_restrict_value: 2
 
 ## Controls:
 # - 1.7.1 - Ensure message of the day is configured properly
-# - 1.7.2 - Ensure local login warning banner is configured properly
+# - 1.7.1 - Ensure local login warning banner is configured properly
 # - 1.7.3 - Ensure remote login warning banner is configured properly
 # This variable  stores the content for the Warning Banner(relevant for issue, issue.net, motd).
 deb13cis_warning_banner: Authorized users only. All activity may be monitored and reported.
 # End Banner
-# This variable governs, whether dynamic motd is disabled (as required by control 1.7.1)
+# This variable governs, whether dynamic motd is disabled (as required by control 1.6.4)
 deb13cis_disable_dynamic_motd: true
 
 ## Control 1.7.x - Settings for GDM
@@ -748,7 +742,7 @@ deb13cis_flush_ipv6_route: false
 # The options that have an effect on the system are `ufw`
 deb13cis_firewall_package: "ufw"
 
-## Control 4.1.5 - Ensure ufw outbound connections are configured
+## Control 4.1.4 - Ensure ufw outgoing default is configured
 # The value of this variable represents the ports for the firewall to allow outbound traffic from.
 # If you want to allow outbound traffic on all ports, set the variable to  `all`, e.g.,
 # `deb13cis_ufw_allow_out_ports: "all"`. (Not Advised)
@@ -772,6 +766,12 @@ deb13cis_ufw_allow_out_ports:
 # Otherwise, the default value is '/etc/ssh/ssh_config'.
 deb13cis_sshd_config_file: /etc/ssh/sshd_config
 
+##
+# Controls 1.6.5, 1.6.10 and 5.1.6 -- file whose contents sshd presents as the
+# pre-authentication warning banner. Kept in one place so the content, its
+# permissions and the sshd Banner directive cannot drift apart.
+deb13cis_sshd_banner_file: /etc/issue.net
+
 ## Controls 5.1.x -- various sshd settings
 # Removed chacha20-poly1305 due to cve2023-48795
 # all Ciphers, KEX and Macs set to FIPS 140
@@ -794,16 +794,19 @@ deb13cis_sshd_weak_macs:
   - umac-64-etm@openssh.com
   - umac-128-etm@openssh.com
 
-# This variable is used to state the key exchange algorithms used to establish secure encryption
-# keys during the initial connection setup.
-deb13cis_sshd_kex_algorithms:
-  - ecdh-sha2-nistp256
-  - ecdh-sha2-nistp384
-  - ecdh-sha2-nistp521
-  - diffie-hellman-group-exchange-sha256
-  - diffie-hellman-group16-sha512
-  - diffie-hellman-group18-sha512
-  - diffie-hellman-group14-sha256
+# Control 5.1.13 - weak key exchange algorithms removed from the OpenSSH defaults
+# (KexAlgorithms -...), written to deb13cis_sshd_kex_dropin_file when 5.1.14 does not run.
+deb13cis_sshd_kex_weak_algorithms:
+  - diffie-hellman-group1-sha1
+  - diffie-hellman-group14-sha1
+  - diffie-hellman-group-exchange-sha1
+
+# Controls 5.1.13 and 5.1.14 - drop-in file holding the KexAlgorithms line. 5.1.14 adds the
+# post-quantum algorithms (KexAlgorithms +...) to the OpenSSH defaults, which hold none of the
+# 5.1.13 weak algorithms, so 5.1.13 is skipped when 5.1.14 runs. Name the file so it sorts before
+# any other drop-in that sets KexAlgorithms: sshd uses the first value it reads. KexAlgorithms
+# lines in deb13cis_sshd_config_file and in drop-ins that sort before this one are commented out.
+deb13cis_sshd_kex_dropin_file: /etc/ssh/sshd_config.d/10-cis-sshd.conf
 
 # Allow the ssh limit controls below to be added
 deb13cis_sshd_limited: false
@@ -872,8 +875,19 @@ deb13cis_sshd_max_sessions: 8
 # This is set
 deb13cis_sshd_maxstartups: "10:30:60"
 
+## Control 5.2.1 - Ensure sudo is installed
+# The sudo implementation to install, CIS prefers 'sudo-rs'. Use 'sudo' for classic sudo only.
+# The Debian 13 sudo-rs package adds /usr/bin/sudo-rs, /usr/bin/visudo-rs and /usr/bin/su-rs. It does not replace
+# /usr/bin/sudo and does not ship /etc/sudoers or /etc/pam.d/sudo, so classic sudo stays installed alongside it.
+deb13cis_sudo_package: sudo-rs
+# Set to true to install libsss-sudo and sssd, only needed for LDAP-backed sudoers.
+# sudo-rs has no plugin support, LDAP-backed sudoers only applies to classic sudo.
+deb13cis_sudo_sssd: false
+
 ## Control 5.2.3
 # This variable defines the path and file name of the sudo log file.
+# sudo-rs does not support logfile=, so with deb13cis_sudo_package: sudo-rs the events go to syslog (authpriv).
+# With deb13cis_syslog: rsyslog they are written to this file, with journald they are kept in the journal only.
 deb13cis_sudolog_location: "/var/log/sudo.log"
 
 ## Control 5.2.4 - Ensure users must provide password for escalation
@@ -902,7 +916,7 @@ deb13cis_pam_confd_dir: 'usr/share/pam-configs/'
 
 # Controls 5.3.2.1 - pam_unix
 # Name of file
-deb13cis_pam_pwunix_file: 'pam_unix'
+deb13cis_pam_pwunix_file: 'unix'
 # Should NOT be enabled if allowing custom config that enabled pam_faillock
 deb13cis_pam_create_pamunix_file: false
 # Allow pam-auth-update --enable deb13cis_pam_pwunix_file to run
@@ -1027,7 +1041,7 @@ deb13cis_root_umask: '0027'  # 0027 or more restrictive
 # e.g. applications that need a shell to function
 deb13cis_system_users_shell: []
 
-## Control 5.4.3.2 - Configuring user shell timeout
+## Control 5.4.3.2 - Ensure default user shell timeout is configured
 # This dictionary is related to ensuring the rule about user shell timeout
 # This variable represents the amount of seconds a command or process is allowed to
 # run before being forcefully terminated.
@@ -1041,8 +1055,9 @@ deb13cis_shell_session_timeout: 900
 # - `/etc/bash.bashrc`.
 deb13cis_shell_session_file: /etc/profile.d/tmout.sh
 
-## Control 5.4.3.3 - Default user mask
-# The following variable specifies the "umask" to set in the `/etc/bash.bashrc` and `/etc/profile`.
+## Control 5.4.3.3 - Ensure default user umask is configured
+# The following variable specifies the "umask" set by `/etc/profile.d/50-umask.sh`; weaker values in
+# `/etc/profile`, `/etc/bash.bashrc` and `/etc/login.defs` are replaced with it, stricter values are kept.
 # The value needs to be `027` or more restrictive to comply with CIS standards
 deb13cis_bash_umask: '027'
 
@@ -1071,35 +1086,13 @@ prelim_max_int_uid: 65533
 ## Preferred method of logging
 ## Whether rsyslog or journald preferred method for local logging
 ## Control 6.1.2 | Configure rsyslog
-## Control 6.1.1.2 | Configure journald-remote
+## Control 6.1.1 | Configure journald
 # This variable governs which logging service should be used, choosing between 'rsyslog'(CIS recommendation)
 # or 'journald' will trigger the execution of the associated subsection, as the-best
 # practices are written wholly independent of each other.
 deb13cis_syslog: journald
 
-## Control 6.1.1.2.2 - Ensure systemd-journal-remote is configured
-# 'deb13cis_journal_upload_url' is the ip address to upload the journal entries to
-#  URL value may specify either just the hostname or both the protocol and hostname. 'https' is the default. The port
-#  number may be specified after a colon (":"), otherwise 19532 will be used by default.
-deb13cis_journal_upload_url: 192.168.50.42
-## The paths below have the default paths/files, but allow user to create custom paths/filenames
-
-## Control 6.1.1.2.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to the private key file used by the remote journal
-# server to authenticate itself to the client. This key is used alongside the server's
-# public certificate to establish secure communication.
-deb13cis_journal_upload_serverkeyfile: "/etc/ssl/private/journal-upload.pem"
-## Control 6.1.1.2.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to the public certificate file of the remote journal
-# server. This certificate is used to verify the authenticity of the remote server.
-deb13cis_journal_servercertificatefile: "/etc/ssl/certs/journal-upload.pem"
-## Control 6.1.1.2.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to a file containing one or more public certificates
-# of certificate authorities (CAs) that the client trusts. These trusted certificates are used
-# to validate the authenticity of the remote server's certificate.
-deb13cis_journal_trustedcertificatefile: "/etc/ssl/ca/trusted.pem"
-
-## Control 6.1.1.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.1.5 - Ensure journald log file rotation is configured
 # Current variable configures the max amount of disk space the logs will use(thus, journal files
 # will not grow without bounds)
 # The variables below related to journald, please set these to your site specific values
@@ -1107,18 +1100,18 @@ deb13cis_journal_trustedcertificatefile: "/etc/ssl/ca/trusted.pem"
 # Specify values in bytes or use K, M, G, T, P, E as units for the specified sizes.
 # See https://www.freedesktop.org/software/systemd/man/journald.conf.html for more information.
 deb13cis_journald_systemmaxuse: 10M
-## Control 6.1.1.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.1.5 - Ensure journald log file rotation is configured
 # Current variable configures the amount of disk space to keep free for other uses.
 deb13cis_journald_systemkeepfree: 500M
-## Control 6.1.1.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.1.5 - Ensure journald log file rotation is configured
 # This variable configures how much disk space the journal may use up at most.
 # Similar with 'deb13cis_journald_systemmaxuse', but related to runtime space.
 deb13cis_journald_runtimemaxuse: 10M
-## Control 6.1.1.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.1.5 - Ensure journald log file rotation is configured
 # This variable configures the actual amount of disk space to keep free
 # Similar with 'deb13cis_journald_systemkeepfree', but related to runtime space.
 deb13cis_journald_runtimekeepfree: 50M
-## Control 6.1.1.1.3 - Ensure journald log rotation is configured per site policy
+## Control 6.1.1.1.5 - Ensure journald log file rotation is configured
 # Current variable governs the settings for log retention(how long the log files will be kept).
 # Thus, it specifies the maximum time to store entries in a single journal
 # file before rotating to the next one. Set to 0 to turn off this feature.
@@ -1134,42 +1127,42 @@ deb13cis_journald_maxfilesec: 1month
 # from local attacks on remote clients)
 deb13cis_system_is_log_server: false
 
-## Control 6.1.2.5 | PATCH | Ensure logging is configured
+## Control 6.1.2.4 | PATCH | Ensure logging is configured
 # This variable governs if current Ansible role should manage syslog settings
 # in /etc/rsyslog.conf file, namely mail, news and misc(warn, messages)
 deb13cis_rsyslog_ansible_managed: true
 
-## Control 6.1.2.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.5 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable governs if 'rsyslog' service should be automatically configured to forward messages to a
 # remote log server. If set to 'false', the configuration of the 'omfwd' plugin, used to provide forwarding
 # over UDP or TCP, will not be performed.
 deb13cis_remote_log_server: false
-## Control 6.1.2.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.5 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value of the 'target' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server, thus configuring the actual FQDN/IP address of the
 # destination server. For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('deb13cis_remote_log_server: true').
 deb13cis_remote_log_host: logagg.example.com
-## Control 6.1.2.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.5 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value of the 'port' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server. The default value for this destination port is 514.
 # For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('deb13cis_remote_log_server: true').
 deb13cis_remote_log_port: 514
-## Control 6.1.2.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.5 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value("TCP"/"UDP") of the 'protocol' parameter to be configured when enabling
 # forwarding syslog messages to a remote log server. The default value for the 'omfwd' plug-in is UDP.
 # For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('deb13cis_remote_log_server: true').
 deb13cis_remote_log_protocol: tcp
-## Control 6.1.2.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.5 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable governs how often an action is retried(value is passed to 'action.resumeRetryCount' parameter) before
 # it is considered to have failed(that roughly translates to discarded messages). The default value is 0, but
 # when set to "-1"(eternal), this setting would prevent rsyslog from dropping messages when retrying to connect
 # if server is not responding. For this value to be reflected in the configuration, the variable which enables the
 # automatic configuration of rsyslog forwarding must be enabled('deb13cis_remote_log_server: true').
 deb13cis_remote_log_retrycount: 100
-## Control 6.1.2.6 - Ensure rsyslog is configured to send logs to a remote log host
+## Control 6.1.2.5 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the maximum number of messages that can be hold(value is passed to 'queue.size' parameter).
 # For this value to be reflected in the configuration, the variable which enables the automatic configuration
 # of rsyslog forwarding must be enabled('deb13cis_remote_log_server: true').
@@ -1181,7 +1174,16 @@ deb13cis_remote_log_queuesize: 1000
 # The default value is daily.
 deb13cis_logrotate: daily
 
-## 6.1.2.10 & 6.1.2.11 rsyslog tls
+## Control 6.1.3.1 - Ensure access to all logfiles has been configured
+# Files in /etc/logrotate.d whose 'create' mode is tightened to 0640 (owner and group kept), so rotated logs
+# are not re-created more open than the control allows. Defaults are the files the benchmark names.
+# Set to [] to leave logrotate files unchanged.
+deb13cis_logrotate_create_fix_files:
+  - alternatives
+  - sysstat
+  - usbguard
+
+## 6.1.2.9 & 6.2.1.11 rsyslog tls
 # These values are required to be set in order to configure correctly
 # StreamDriver must be set to gtls to enable TLS for encrypting syslog traffic.
 # These values populate the template /etc/rsyslog.d/40-forward.conf.j2
@@ -1201,13 +1203,18 @@ deb13cis_rsyslog_stream_port: "6514"
 # This should be set based on your sites policy. CIS does not provide a specific value.
 deb13cis_auditd_max_log_file_size: 10
 
-##  Control 6.2.2.1 - Ensure audit_backlog_limit is sufficient
+## Control 6.2.1.4 - Ensure audit_backlog_limit is configured
 # This variable represents the audit backlog limit, i.e., the maximum number of audit records that the
 # system can buffer in memory, if the audit subsystem is unable to process them in real-time.
 # Buffering in memory is useful in situations, where the audit system is overwhelmed
 # with incoming audit events, and needs to temporarily store them until they can be processed.
 # This variable should be set to a sufficient value. The CIS baseline recommends at least `8192` as value.
 deb13cis_audit_back_log_limit: 8192
+
+## Controls 6.2.1.3 and 6.2.1.4
+# grub.d drop-in (sourced after /etc/default/grub) that appends audit=1 and audit_backlog_limit
+# to GRUB_CMDLINE_LINUX using the expanding form GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} ..."
+deb13cis_grub_cmdline_dropin: /etc/default/grub.d/40-custom.cfg
 
 ## Control 6.2.2.2
 # This variable determines what action the audit system should take when the maximum
@@ -1271,7 +1278,7 @@ deb13cis_auditd_extra_conf:
 #   deb13cis_priv_command_excluded_mounts: ["/mnt/backup_disk", "/mnt/usb_external_storage"]
 deb13cis_priv_command_excluded_mounts: []
 
-## Control 6.3.1 - allow aide to be configured
+## Control 6.3.1 - Ensure AIDE is installed
 # AIDE is a file integrity checking tool, similar in nature to Tripwire.
 # While it cannot prevent intrusions, it can detect unauthorized changes
 # to configuration files by alerting when the files are changed. Review
@@ -1297,7 +1304,7 @@ deb13cis_aide_init_async: 600
 deb13cis_aide_init_poll: 15
 
 # Set how aide is scanned either timer or cron
-# timer (benchmark): enables the dailyaidecheck.timer shipped by aide-common
+# timer (benchmark): enables the dailyaidecheck.timer shipped by aide-common and removes deb13cis_aide_cron_file
 # cron: writes a cron job with the deb13cis_aide_cron_* settings below
 deb13cis_aide_scan: timer
 # These are the crontab settings for periodical checking of the filesystem's integrity using AIDE.
@@ -1365,7 +1372,7 @@ deb13cis_ownership_adjust: false
 # Possible values are `true` and `false`.
 deb13cis_suid_sgid_adjust: false
 
-## Control 7.1.11 - Ensure no world writable files exist
+## Control 7.1.11 - Ensure world writable files and directories are secured
 # Allow ansible to adjust world-writable files. False will just display world-writable files, True will remove world-writable.
 deb13cis_no_world_write_adjust: true
 

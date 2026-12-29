@@ -43,6 +43,8 @@
           {%- elif b is match('(lastlog|lastlog[.].*|wtmp|wtmp[.].*|wtmp-.*|btmp|btmp[.].*|btmp-.*|README)$') -%}{%- set c = 'utmp' -%}
           {%- elif b is match('(cloud-init[.]log|localmessages|waagent[.]log)') -%}{%- set c = 'cloud' -%}
           {%- elif b is match('(secure|secure.*[.].*|secure-.*|auth[.]log|syslog|messages)$') -%}{%- set c = 'secure' -%}
+          {%- elif b is match('(SSSD|sssd)$') -%}{%- set c = 'sssd' -%}
+          {%- elif b is match('(gdm|gdm3)$') -%}{%- set c = 'gdm' -%}
           {%- elif b is search('[.]journal~?$') -%}{%- set c = 'journal' -%}
           {%- else -%}{%- set c = 'other' -%}
           {%- endif -%}
@@ -94,6 +96,28 @@
       register: discovered_logfile_auth_list
       loop: "{{ discovered_logfile_details | default([]) }}"
 
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | change permissions SSSD/sssd min 660"
+      when: item.kind == 'sssd'
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        mode: 'ug-x,o-rwx'
+        owner: "{{ 'root' if item.user not in ['root', 'SSSD'] else omit }}"
+        group: "{{ 'root' if item.group not in ['root', 'SSSD'] else omit }}"
+      failed_when: discovered_logfile_sssd_list.state | default('failed') not in ['file', 'hard', 'link', 'absent']
+      register: discovered_logfile_sssd_list
+      loop: "{{ discovered_logfile_details | default([]) }}"
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | change permissions gdm/gdm3 min 660"
+      when: item.kind == 'gdm'
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        mode: 'ug-x,o-rwx'
+        owner: "{{ 'root' if item.user != 'root' else omit }}"
+        group: "{{ 'root' if item.group not in ['root', 'gdm', 'gdm3'] else omit }}"
+      failed_when: discovered_logfile_gdm_list.state | default('failed') not in ['file', 'hard', 'link', 'absent']
+      register: discovered_logfile_gdm_list
+      loop: "{{ discovered_logfile_details | default([]) }}"
+
     - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | change permissions journal min 640"
       when: item.kind == 'journal'
       ansible.builtin.file:
@@ -115,3 +139,18 @@
       failed_when: discovered_logfile_else_list.state | default('failed') not in ['file', 'hard', 'link', 'absent']
       register: discovered_logfile_else_list
       loop: "{{ discovered_logfile_details | default([]) }}"
+
+    - name: "6.1.3.1 | AUDIT | Ensure access to all logfiles has been configured | Find logrotate files that re-create logs too open"
+      when: deb13cis_logrotate_create_fix_files | length > 0
+      ansible.builtin.find:
+        paths: /etc/logrotate.d
+        patterns: "{{ deb13cis_logrotate_create_fix_files }}"
+      register: discovered_logfile_logrotate_files
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | Set logrotate create mode 0640"
+      when: deb13cis_logrotate_create_fix_files | length > 0
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        regexp: '^(\s*create\s+)(?!0?[0246][04]0\b)0?[0-7]{3}\b'
+        replace: '\g<1>0640'
+      loop: "{{ discovered_logfile_logrotate_files.files | default([]) }}"

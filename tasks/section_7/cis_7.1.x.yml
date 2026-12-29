@@ -237,15 +237,12 @@
     warn_control_id: '7.1.12'
   block:
     - name: "7.1.12 | AUDIT | Ensure no files or directories without an owner and a group exist | Get list files or directories"
-      ansible.builtin.command: find {{ item.mount }} -xdev -type f {{ deb13cis_exclude_unowned_search_path }} \( -nouser -o -nogroup \) {{ deb13cis_exclude_unowned_filesystem_types }}
+      ansible.builtin.command: find {{ item.mount }} -xdev \( -path "*/containers/storage/*" -o -path "*/containerd/*" -o -path "*/kubelet/*" -o -path "/sys/*" -o -path "/snap/*" -o -path "/boot/efi/*" \) -prune -o {{ deb13cis_exclude_unowned_search_path }} \( -type f -o -type d \) \( -nouser -o -nogroup \) {{ deb13cis_exclude_unowned_filesystem_types }} -print
       changed_when: false
       failed_when: discovered_unowned_files.rc not in [ 0, 1 ]
       check_mode: false
       register: discovered_unowned_files
-      with_items:
-        - "{{ ansible_facts['mounts'] }}"
-      loop_control:
-        label: "{{ item.mount }}"
+      loop: "{{ ansible_facts['mounts'] | rejectattr('fstype', 'in', ['nfs', 'nfs4', 'proc', 'cifs', 'smb', 'smb3', 'vfat', 'iso9660', 'efivarfs', 'selinuxfs', 'ncpfs']) | rejectattr('mount', 'match', '^/(run|tmp|var/tmp)(/|$)') | list }}"
 
     - name: "7.1.12 | AUDIT | Ensure no files or directories without an owner and a group exist | Flatten no_user_items results for easier use"
       ansible.builtin.set_fact:

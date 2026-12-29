@@ -89,6 +89,12 @@
         weekday: "{{ deb13cis_aide_cron_weekday }}"
         job: "{{ deb13cis_aide_cron_job }}"
 
+    - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | Remove the role cron file when the timer is used"
+      when: deb13cis_aide_scan == 'timer'
+      ansible.builtin.file:
+        path: "{{ deb13cis_aide_cron_file }}"
+        state: absent
+
     - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | Unmask dailyaidecheck service"
       when:
         - deb13cis_aide_scan == 'timer'
@@ -107,7 +113,7 @@
         enabled: true
         state: started
 
-- name: "6.3.3 | Ensure cryptographic mechanisms are used to protect the integrity of audit tools"
+- name: "6.3.3 | PATCH | Ensure cryptographic mechanisms are used to protect the integrity of audit tools"
   when:
     - deb13cis_rule_6_3_3
     - not ansible_check_mode or 'aide' in ansible_facts['packages']

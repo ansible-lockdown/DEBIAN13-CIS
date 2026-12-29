@@ -44,7 +44,7 @@
     - Audit immutable fact
     - Restart auditd
 
-- name: "POST | AUDITD | Apply auditd template for section 6.2.3.35"
+- name: "POST | AUDITD | Apply auditd template for section 6.2.3.34"
   when: update_audit_template
   ansible.builtin.template:
     src: etc/audit/rules.d/01-initialize.rules.j2

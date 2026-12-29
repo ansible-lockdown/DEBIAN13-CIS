@@ -188,7 +188,16 @@
   ansible.builtin.command: sysctl -w net.ipv6.route.flush=1
   changed_when: true
 
+- name: Gather service facts before a restart
+  ansible.builtin.service_facts:
+  listen:
+    - Restart timeservice
+    - Restart sshd
+    - Restart postfix
+    - Restart syslog service
+
 - name: Restart timeservice
+  when: ansible_facts['services'][deb13cis_time_sync_tool ~ '.service']['state'] | default('') == 'running'
   ansible.builtin.systemd:
     name: "{{ deb13cis_time_sync_tool }}"
     state: restarted
@@ -199,12 +208,14 @@
   changed_when: false
 
 - name: Restart sshd | Restart service
+  when: ansible_facts['services']['ssh.service']['state'] | default('') == 'running'
   listen: Restart sshd
   ansible.builtin.systemd:
     name: sshd
     state: restarted
 
 - name: Restart postfix
+  when: ansible_facts['services']['postfix.service']['state'] | default('') == 'running'
   ansible.builtin.systemd:
     name: postfix
     state: restarted
@@ -224,7 +235,7 @@
     state: reloaded
 
 - name: Restart syslog service
-  when: not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
+  when: ansible_facts['services']['rsyslog.service']['state'] | default('') == 'running'
   ansible.builtin.systemd:
     name: rsyslog
     state: restarted
@@ -232,11 +243,6 @@
 - name: Restart journald
   ansible.builtin.systemd:
     name: systemd-journald
-    state: restarted
-
-- name: Restart systemd_journal_upload
-  ansible.builtin.systemd:
-    name: systemd-journal-upload
     state: restarted
 
 - name: Systemd_daemon_reload

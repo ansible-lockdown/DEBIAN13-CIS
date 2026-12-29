@@ -66,6 +66,7 @@
     name:
       - telnet
       - inetutils-telnet
+      - telnet-ssl
     state: absent
     purge: "{{ deb13cis_purge_apt }}"
     lock_timeout: "{{ deb13cis_apt_lock_timeout }}"
@@ -99,7 +100,12 @@
     - rule_2.2.6
     - ftp
   ansible.builtin.package:
-    name: ftp
+    name:
+      - ftp
+      - tnftp
+      - atftp
+      - inetutils-ftp
+      - ftp-ssl
     state: absent
     purge: "{{ deb13cis_purge_apt }}"
     lock_timeout: "{{ deb13cis_apt_lock_timeout }}"

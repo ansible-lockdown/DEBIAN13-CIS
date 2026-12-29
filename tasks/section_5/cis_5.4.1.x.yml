@@ -17,17 +17,30 @@
   vars:
     warn_control_id: '5.4.1.1'
   block:
-    - name: "5.4.1.1 | PATCH | Ensure password expiration is configured"
+    - name: "5.4.1.1 | AUDIT | Ensure password expiration is configured | Get current PASS_MAX_DAYS"
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk '/^[[:space:]]*PASS_MAX_DAYS[[:space:]]/ {v=$2} END {print v}' /etc/login.defs
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_login_defs_pass_max_days.rc not in [ 0, 1, 2 ]
+      check_mode: false
+      register: discovered_login_defs_pass_max_days
+
+    - name: "5.4.1.1 | PATCH | Ensure password expiration is configured | Set /etc/login.defs PASS_MAX_DAYS"
+      vars:
+        login_defs_current: "{{ discovered_login_defs_pass_max_days.stdout }}"
       ansible.builtin.lineinfile:
         path: /etc/login.defs
-        regexp: '^PASS_MAX_DAYS|^#PASS_MAX_DAYS'
-        line: 'PASS_MAX_DAYS {{ deb13cis_pass_max_days }}'
+        regexp: '^\s*PASS_MAX_DAYS\s'
+        line: "PASS_MAX_DAYS {{ login_defs_current if (login_defs_current is match('^[0-9]+$') and login_defs_current | int > 0 and login_defs_current | int <= deb13cis_pass_max_days | int) else deb13cis_pass_max_days }}"
         insertafter: '# Password aging controls'
 
     - name: "5.4.1.1 | AUDIT | Ensure password expiration is configured | Get existing users PASS_MAX_DAYS"
       ansible.builtin.shell: |
         set -o pipefail
-        awk -F: '(/^[^:]+:[^!*]/ && ($5>{{ deb13cis_pass_max_days }} || $5<{{ deb13cis_pass_max_days }} || $5 == -1)){print $1}' /etc/shadow
+        awk -F: '(/^[^:]+:[^!*]/ && ($5>{{ deb13cis_pass_max_days }} || $5<1)){print $1}' /etc/shadow
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
@@ -70,11 +83,36 @@
   vars:
     warn_control_id: '5.4.1.2'
   block:
+    - name: "5.4.1.2 | AUDIT | Ensure minimum password days is configured | Get current PASS_MIN_DAYS"
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk '/^[[:space:]]*PASS_MIN_DAYS[[:space:]]/ {v=$2} END {print v}' /etc/login.defs
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_login_defs_pass_min_days.rc not in [ 0, 1, 2 ]
+      check_mode: false
+      register: discovered_login_defs_pass_min_days
+
+    - name: "5.4.1.2 | AUDIT | Ensure minimum password days is configured | Get current PASS_MAX_DAYS in force"
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk '/^[[:space:]]*PASS_MAX_DAYS[[:space:]]/ {v=$2} END {print v}' /etc/login.defs
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_login_defs_max_days_in_force.rc not in [ 0, 1, 2 ]
+      check_mode: false
+      register: discovered_login_defs_max_days_in_force
+
     - name: "5.4.1.2 | PATCH | Ensure minimum password days is configured | Set /etc/login.defs PASS_MIN_DAYS"
+      vars:
+        login_defs_current: "{{ discovered_login_defs_pass_min_days.stdout }}"
+        login_defs_max_in_force: "{{ discovered_login_defs_max_days_in_force.stdout if discovered_login_defs_max_days_in_force.stdout is match('^[0-9]+$') else deb13cis_pass_max_days }}"
       ansible.builtin.lineinfile:
         path: /etc/login.defs
-        regexp: '^PASS_MIN_DAYS|^#PASS_MIN_DAYS'
-        line: 'PASS_MIN_DAYS {{ deb13cis_pass_min_days }}'
+        regexp: '^\s*PASS_MIN_DAYS\s'
+        line: "PASS_MIN_DAYS {{ login_defs_current if (login_defs_current is match('^[0-9]+$') and login_defs_current | int >= deb13cis_pass_min_days | int and login_defs_current | int < login_defs_max_in_force | int) else deb13cis_pass_min_days }}"
 
     - name: "5.4.1.2 | AUDIT | Ensure minimum password days is configured | Get existing users PASS_MIN_DAYS"
       ansible.builtin.command: "awk -F: '(/^[^:]+:[^!*]/ && ($4<{{ deb13cis_pass_min_days }})) {print $1}' /etc/shadow"
@@ -116,11 +154,24 @@
     - rule_5.4.1.3
     - NIST800-53R5_NA
   block:
+    - name: "5.4.1.3 | AUDIT | Ensure password expiration warning days is configured | Get current PASS_WARN_AGE"
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk '/^[[:space:]]*PASS_WARN_AGE[[:space:]]/ {v=$2} END {print v}' /etc/login.defs
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_login_defs_pass_warn_age.rc not in [ 0, 1, 2 ]
+      check_mode: false
+      register: discovered_login_defs_pass_warn_age
+
     - name: "5.4.1.3 | PATCH | Ensure password expiration warning days is configured | Set /etc/login.defs PASS_WARN_AGE"
+      vars:
+        login_defs_current: "{{ discovered_login_defs_pass_warn_age.stdout }}"
       ansible.builtin.lineinfile:
         path: /etc/login.defs
-        regexp: '^PASS_WARN_AGE|^#PASS_WARN_AGE'
-        line: 'PASS_WARN_AGE {{ deb13cis_pass_warn_age }}'
+        regexp: '^\s*PASS_WARN_AGE\s'
+        line: "PASS_WARN_AGE {{ login_defs_current if (login_defs_current is match('^[0-9]+$') and login_defs_current | int >= deb13cis_pass_warn_age | int) else deb13cis_pass_warn_age }}"
 
     - name: "5.4.1.3 | AUDIT | Ensure password expiration warning days is configured | Get existing users PASS_WARN_AGE"
       ansible.builtin.command: "awk -F: '(/^[^:]+:[^!*]/ && $6<{{ deb13cis_pass_warn_age }}){print $1}' /etc/shadow"
@@ -165,7 +216,7 @@
     - name: "5.4.1.5 | AUDIT | Ensure inactive password lock is configured | Check current settings"
       ansible.builtin.shell: |
         set -o pipefail
-        useradd -D | grep INACTIVE={{ deb13cis_inactivelock_lock_days }} | cut -f2 -d=
+        useradd -D | grep '^INACTIVE=' | cut -f2 -d=
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
@@ -174,7 +225,7 @@
       register: discovered_passwd_inactive_settings
 
     - name: "5.4.1.5 | PATCH | Ensure inactive password lock is configured | Set default inactive setting"
-      when: discovered_passwd_inactive_settings.stdout | length == 0
+      when: not (discovered_passwd_inactive_settings.stdout is match('^[0-9]+$') and discovered_passwd_inactive_settings.stdout | int <= deb13cis_inactivelock_lock_days | int)
       ansible.builtin.command: useradd -D -f {{ deb13cis_inactivelock_lock_days }}
       changed_when: true
 
@@ -187,9 +238,9 @@
       register: discovered_passwd_inactive_user_list
 
     - name: "5.4.1.5 | PATCH | Ensure inactive password lock is configured | Apply Inactive setting to existing accounts"
-      when:
-        - item in prelim_interactive_usernames.stdout_lines or
-          (item == 'root' and deb13cis_inactivelock_include_root)
+      when: >-
+        item in prelim_interactive_usernames.stdout_lines or
+        (item == 'root' and deb13cis_inactivelock_include_root)
       ansible.builtin.command: chage --inactive {{ deb13cis_inactivelock_lock_days }} "{{ item }}"
       changed_when: true
       loop: "{{ discovered_passwd_inactive_user_list.stdout_lines }}"

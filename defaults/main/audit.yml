@@ -56,7 +56,7 @@ audit_bin_validate_certs: true
 # If using either archive, copy, get_url:
 ## Note will work with .tar files - zip will require extra configuration
 ### If using get_url this is expecting github url in tar.gz format e.g.
-### https://github.com/ansible-lockdown/DEBIAN13-CIS-Audit/archive/refs/heads/benchmark-v1.0.0.tar.gz
+### https://github.com/ansible-lockdown/DEBIAN13-CIS-Audit/archive/refs/heads/benchmark-v1.1.0.tar.gz
 audit_conf_source: "some path or url to copy from"
 
 # Destination for audit content on managed node
@@ -64,9 +64,20 @@ audit_conf_source: "some path or url to copy from"
 audit_conf_dest: "/opt"
 
 # if get_audit_binary_method == download change accordingly
-# Syver (https://github.com/krameff/syver) is the continuation of the krameff goss fork - a signed fork that is
-# regularly updated and reads the same goss.yml audit content
-audit_bin_url: "https://github.com/krameff/syver/releases/download/{{ audit_bin_version.release }}/syver-linux-"
+# Syver (https://github.com/krameff/syver) is the audit binary - signed and regularly updated
+audit_bin_release_url: "https://github.com/krameff/syver/releases/download/{{ audit_bin_version.release }}/"
+audit_bin_url: "{{ audit_bin_release_url }}syver-linux-"
+
+# Optional: verify the release signature before the binary is downloaded (off by default).
+# The binary is always checked against the pinned checksum in audit_bin_version. Setting this to true also
+# downloads syver_<version>_SHA256SUMS, its RSA signature (.rsa.sig) and the RSA signing key, checks the signature with sqv
+# (installed with apt on Debian 13) against the fingerprint below, and checks the signed file lists the pinned
+# checksum. If audit_bin_url points at a mirror, mirror these files too.
+audit_bin_verify_signature: false
+audit_bin_signing_key_fingerprint: AC1C7F6FEC28F09F8DCF352DDBEADDD13E62F866  # pragma: allowlist secret gitleaks:allow
+audit_bin_signing_key_file: krameff-syver-key-rsa.asc
+audit_bin_sums_file: "syver_{{ audit_bin_version.release | regex_replace('^v', '') }}_SHA256SUMS"
+audit_bin_sums_sig_file: "{{ audit_bin_sums_file }}.rsa.sig"
 
 ### Audit Benchmark content ###
 ## managed by the control audit_content
@@ -86,9 +97,9 @@ post_audit_outfile: "{{ audit_log_dir }}/{{ ansible_facts['hostname'] }}-{{ benc
 
 ### Audit binary settings ###
 audit_bin_version:
-  release: v0.16.1
-  AMD64_checksum: 'sha256:5a91ce089109d4ee56a55544f69b626e7356c27c2fe1295226f64dd9e1176ada'
-  ARM64_checksum: 'sha256:106f015c330502f3af5119a116a201e6b52ccda794ff731e556448e435af7e4b'
+  release: v0.24.0
+  AMD64_checksum: 'sha256:2ac96a55b58330a33570fd808c5269583690c55c985cf6dc595f5de17c76e269'
+  ARM64_checksum: 'sha256:d0dc19942dae53e3c4d92985eca79eed80e6dcff3f802a7afea11d670e871a91'
 audit_bin_path: /usr/local/bin/
 audit_bin: "{{ audit_bin_path }}syver"
 audit_format: json

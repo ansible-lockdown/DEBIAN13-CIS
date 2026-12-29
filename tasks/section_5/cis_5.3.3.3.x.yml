@@ -1,9 +1,30 @@
 ---
 
+- name: "5.3.3.3.1/2/3 | AUDIT | Capture pam_pwhistory pam-configs profile"
+  when:
+    - deb13cis_rule_5_3_3_3_1 or
+      deb13cis_rule_5_3_3_3_2 or
+      deb13cis_rule_5_3_3_3_3
+    - deb13cis_disruption_high
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_5.3.3.3.1
+    - rule_5.3.3.3.2
+    - rule_5.3.3.3.3
+    - pam
+    - NIST800-53R5_IA-5
+  ansible.builtin.stat:
+    path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
+  register: discovered_pam_pwhistory_profile
+
 - name: "5.3.3.3.1 | PATCH | Ensure password history remember is configured"
   when:
     - deb13cis_rule_5_3_3_3_1
     - deb13cis_disruption_high
+    - discovered_pam_pwhistory_profile.stat.exists
   tags:
     - level1-server
     - level1-workstation
@@ -13,30 +34,33 @@
     - pam
     - NIST800-53R5_IA-5
   block:
-    - name: "5.3.3.3.1 | AUDIT | Ensure password history remember is configured | Check existing files"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -Psi -- '^\s*password\s+[^#\n\r]+\s+pam_pwhistory\.so\s+([^#\n\r]+\s+)?remember=\d+\b' /etc/pam.d/common-password
-      args:
-        executable: "{{ deb13cis_shell_executable }}"
+    - name: "5.3.3.3.1 | AUDIT | Ensure password history remember is configured | Get remember from the pam-configs profile"
+      ansible.builtin.command: grep -Po '^[^#]*\bpam_pwhistory\.so\b[^#]*[ \t]remember=\K\d+' /{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}
       changed_when: false
       failed_when: discovered_pwhistory_remember.rc not in [0, 1]
       check_mode: false
       register: discovered_pwhistory_remember
 
-    - name: "5.3.3.3.1 | PATCH | Ensure password history remember is configured | Ensure remember is set"
-      when: discovered_pwhistory_remember.stdout | length > 0
-      ansible.builtin.lineinfile:
+    - name: "5.3.3.3.1 | PATCH | Ensure password history remember is configured | Raise a lower value"
+      when: discovered_pwhistory_remember.stdout_lines | map('int') | select('lt', deb13cis_pamd_pwhistory_remember | int) | list | length > 0
+      ansible.builtin.replace:
         path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
-        regexp: ^(password\s+[^#\n\r]+\s+pam_pwhistory\.so\s+)(.*)(remember=\d+)
-        line: '\1\2\3 remember={{ deb13cis_pamd_pwhistory_remember }}'
-        backrefs: true
+        regexp: '^([ \t]+[^#\n]*\bpam_pwhistory\.so\b[^#\n]*[ \t]remember=)\d+'
+        replace: '\g<1>{{ deb13cis_pamd_pwhistory_remember }}'
+      notify: Pam_auth_update_pwhistory
+
+    - name: "5.3.3.3.1 | PATCH | Ensure password history remember is configured | Add remember when missing"
+      ansible.builtin.replace:
+        path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
+        regexp: '^([ \t]+[^#\n]*\bpam_pwhistory\.so\b(?![^#\n]*[ \t]remember=)[^#\n]*?)[ \t]*$'
+        replace: '\1 remember={{ deb13cis_pamd_pwhistory_remember }}'
       notify: Pam_auth_update_pwhistory
 
 - name: "5.3.3.3.2 | PATCH | Ensure password history is enforced for the root user"
   when:
     - deb13cis_rule_5_3_3_3_2
     - deb13cis_disruption_high
+    - discovered_pam_pwhistory_profile.stat.exists
   tags:
     - level1-server
     - level1-workstation
@@ -45,31 +69,17 @@
     - rule_5.3.3.3.2
     - pam
     - NIST800-53R5_IA-5
-  block:
-    - name: "5.3.3.3.2 | AUDIT | Ensure password history is enforced for the root user | Check existing files"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -Psi -- '^\s*password\s+[^#\n\r]+\s+pam_pwhistory\.so\s+([^#\n\r]+\s+)?enforce_for_root\b' /etc/pam.d/common-password
-      args:
-        executable: "{{ deb13cis_shell_executable }}"
-      changed_when: false
-      failed_when: discovered_pwhistory_enforce_for_root.rc not in [0, 1]
-      check_mode: false
-      register: discovered_pwhistory_enforce_for_root
-
-    - name: "5.3.3.3.2 | PATCH | Ensure password history is enforced for the root user | Ensure remember is set"
-      when: discovered_pwhistory_enforce_for_root.stdout | length == 0
-      ansible.builtin.lineinfile:
-        path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
-        regexp: ^(password\s+[^#\n\r]+\s+pam_pwhistory\.so\s+)(.*)(enforce_for_root)
-        line: '\1\2\3 enforce_for_root'
-        backrefs: true
-      notify: Pam_auth_update_pwhistory
+  ansible.builtin.replace:
+    path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
+    regexp: '^([ \t]+[^#\n]*\bpam_pwhistory\.so\b(?![^#\n]*[ \t]enforce_for_root\b)[^#\n]*?)[ \t]*$'
+    replace: '\1 enforce_for_root'
+  notify: Pam_auth_update_pwhistory
 
 - name: "5.3.3.3.3 | PATCH | Ensure pam_pwhistory includes use_authtok"
   when:
     - deb13cis_rule_5_3_3_3_3
     - deb13cis_disruption_high
+    - discovered_pam_pwhistory_profile.stat.exists
   tags:
     - level1-server
     - level1-workstation
@@ -78,23 +88,8 @@
     - rule_5.3.3.3.3
     - pam
     - NIST800-53R5_IA-5
-  block:
-    - name: "5.3.3.3.3 | AUDIT | Ensure pam_pwhistory includes use_authtok | Check existing files"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -Psi -- '^\s*password\s+[^#\n\r]+\s+pam_pwhistory\.so\s+([^#\n\r]+\s+)?use_authtok\b' /etc/pam.d/common-password
-      args:
-        executable: "{{ deb13cis_shell_executable }}"
-      changed_when: false
-      failed_when: discovered_pwhistory_use_authtok.rc not in [0, 1]
-      check_mode: false
-      register: discovered_pwhistory_use_authtok
-
-    - name: "5.3.3.3.3 | PATCH | Ensure pam_pwhistory includes use_authtok | Ensure remember is set"
-      when: discovered_pwhistory_use_authtok.stdout | length == 0
-      ansible.builtin.lineinfile:
-        path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
-        regexp: ^(password\s+[^#\n\r]+\s+pam_pwhistory\.so\s+)(.*)(use_authtok)
-        line: '\1\2\3 use_authtok'
-        backrefs: true
-      notify: Pam_auth_update_pwhistory
+  ansible.builtin.replace:
+    path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
+    regexp: '^([ \t]+[^#\n]*\bpam_pwhistory\.so\b(?![^#\n]*[ \t]use_authtok\b)[^#\n]*?)[ \t]*$'
+    replace: '\1 use_authtok'
+  notify: Pam_auth_update_pwhistory

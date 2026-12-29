@@ -12,17 +12,19 @@
 -a always,exit -F arch=b64 -C euid!=uid -F auid!=unset -S {{ arch_syscalls|join(',') }} -k user_emulation
 {% endif %}
 {% if deb13cis_rule_6_2_3_3 %}
--a always,exit -F arch=b64 -S all -F path=/var/log/sudo.log -F perm=wa -k sudo_log_file
+-a always,exit -F arch=b64 -S all -F path={{ deb13cis_sudolog_location }} -F perm=wa -k sudo_log_file
 {% endif %}
 {% if deb13cis_rule_6_2_3_4 %}
 {% set syscalls = ["adjtimex","settimeofday"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -k time-change
 -a always,exit -F arch=b64 -S clock_settime -F a0=0x0 -k time-change
+-a always,exit -F arch=b64 -S all -F path=/etc/localtime -F perm=wa -k localtime-change
 {% endif %}
 {% if deb13cis_rule_6_2_3_5 %}
 {% set syscalls = ["sethostname","setdomainname"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -k system-locale
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -k system-locale
 {% endif %}
 {% if deb13cis_rule_6_2_3_6 %}
@@ -71,6 +73,8 @@
 {% if deb13cis_rule_6_2_3_11 %}
 {% set syscalls = ["creat","open","openat","truncate","ftruncate"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F exit=-EACCES -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k access
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F exit=-EPERM -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k access
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F exit=-EACCES -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k access
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F exit=-EPERM -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k access
 {% endif %}
@@ -97,21 +101,25 @@
 {% if deb13cis_rule_6_2_3_18 %}
 {% set syscalls = ["chmod","fchmod","fchmodat","fchmodat2"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
 {% endif %}
 {% if deb13cis_rule_6_2_3_19 %}
-{% set syscalls = syscalls | select("in", supported_syscalls) | list %}
-{% set arch_syscalls = ["chown","fchown","lchown","fchownat"] %}
+{% set syscalls = ["chown","fchown","lchown","fchownat"] %}
+{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
 {% endif %}
 {% if deb13cis_rule_6_2_3_20 %}
 {% set syscalls = ["setxattr","lsetxattr","fsetxattr","removexattr","lremovexattr","fremovexattr"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k perm_mod
 {% endif %}
 {% if deb13cis_rule_6_2_3_21 %}
 {% set syscalls = ["mount"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k mounts
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k mounts
 {% endif %}
 {% if deb13cis_rule_6_2_3_22 %}
@@ -126,11 +134,13 @@
 {% if deb13cis_rule_6_2_3_24 %}
 {% set syscalls = ["unlink","unlinkat"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
 {% endif %}
 {% if deb13cis_rule_6_2_3_25 %}
 {% set syscalls = ["rename","renameat","renameat2"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k delete
 {% endif %}
 {% if deb13cis_rule_6_2_3_26 %}
@@ -155,18 +165,15 @@
 {% if deb13cis_rule_6_2_3_32 %}
 {% set syscalls = ["init_module","finit_module"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
 {% endif %}
 {% if deb13cis_rule_6_2_3_33 %}
 {% set syscalls = ["delete_module"] %}
 {% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
+-a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
 {% endif %}
-{% if deb13cis_rule_6_2_3_34 %}
-{% set syscalls = ["create_module","query_module"] %}
-{% set arch_syscalls = syscalls | select("in", supported_syscalls) | list %}
--a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>={{ prelim_min_int_uid }} -F auid!=unset -k kernel_modules
-{% endif %}
-{% if deb13cis_rule_6_2_3_36 %}
+{% if deb13cis_rule_6_2_3_35 %}
 -e 2
 {% endif %}

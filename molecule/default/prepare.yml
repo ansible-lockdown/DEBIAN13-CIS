@@ -63,5 +63,9 @@
         mode: 'go-w'
 
     - name: Set root password for audit compliance
-      ansible.builtin.shell: echo 'root:P@ssw0rd123!' | chpasswd
+      ansible.builtin.shell: |
+        set -o pipefail
+        echo 'root:P@ssw0rd123!' | chpasswd
+      args:
+        executable: /bin/bash
       changed_when: true
