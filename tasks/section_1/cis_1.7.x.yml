@@ -23,26 +23,29 @@
         path: "{{ item }}"
         owner: root
         group: root
-        mode: 'u+x,go-w'
+        mode: 'u=rwx,go=rx'
         state: directory
       loop:
         - "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d"
         - "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d/locks"
         - /etc/dconf/profile
 
-    - name: "1.7.1 | PATCH | Ensure GDM login banner is configured | user profile"
+    - name: "1.7.1 | PATCH | Ensure GDM login banner is configured | session profiles"
       ansible.builtin.lineinfile:
-        path: /etc/dconf/profile/user
+        path: "/etc/dconf/profile/{{ item.profile }}"
         regexp: "{{ item.regexp }}"
         line: "{{ item.line }}"
         insertafter: "{{ item.insertafter }}"
         create: true
         owner: root
         group: root
-        mode: 'u-x,go-wx'
+        mode: 'u=rw,go=r'
       loop:
-        - { regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
-        - { regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: 'user-db:user' }
+        - { profile: Debian-gdm, regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
+        - { profile: Debian-gdm, regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: '^\s*user-db:user' }
+        - { profile: Debian-gdm, regexp: '^\s*file-db:/var/lib/gdm3/greeter-dconf-defaults\s*$', line: 'file-db:/var/lib/gdm3/greeter-dconf-defaults', insertafter: EOF }
+        - { profile: user, regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
+        - { profile: user, regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: '^\s*user-db:user' }
 
     - name: "1.7.1 | PATCH | Ensure GDM login banner is configured | lock settings"
       ansible.builtin.lineinfile:
@@ -120,26 +123,29 @@
         path: "{{ item }}"
         owner: root
         group: root
-        mode: 'u+x,go-w'
+        mode: 'u=rwx,go=rx'
         state: directory
       loop:
         - "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d"
         - "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d/locks"
         - /etc/dconf/profile
 
-    - name: "1.7.2 | PATCH | Ensure GDM disable-user-list is configured | profile settings"
+    - name: "1.7.2 | PATCH | Ensure GDM disable-user-list is configured | session profiles"
       ansible.builtin.lineinfile:
-        path: /etc/dconf/profile/user
+        path: "/etc/dconf/profile/{{ item.profile }}"
         regexp: "{{ item.regexp }}"
         line: "{{ item.line }}"
         insertafter: "{{ item.insertafter }}"
         create: true
         owner: root
         group: root
-        mode: 'u-x,go-wx'
+        mode: 'u=rw,go=r'
       loop:
-        - { regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
-        - { regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: 'user-db:user' }
+        - { profile: Debian-gdm, regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
+        - { profile: Debian-gdm, regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: '^\s*user-db:user' }
+        - { profile: Debian-gdm, regexp: '^\s*file-db:/var/lib/gdm3/greeter-dconf-defaults\s*$', line: 'file-db:/var/lib/gdm3/greeter-dconf-defaults', insertafter: EOF }
+        - { profile: user, regexp: '^\s*user-db:user\s*$', line: 'user-db:user', insertafter: EOF }
+        - { profile: user, regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', insertafter: '^\s*user-db:user' }
 
     - name: "1.7.2 | PATCH | Ensure GDM disable-user-list is configured | lock setting"
       ansible.builtin.lineinfile:
@@ -208,7 +214,7 @@
         create: true
         owner: root
         group: root
-        mode: 'u-x,go-wx'
+        mode: 'u=rw,go=r'
       loop:
         - { regexp: '^\s*user-db:user\s*$', line: 'user-db:user' }
         - { regexp: '^\s*system-db:{{ deb13cis_dconf_db_name }}\s*$', line: 'system-db:{{ deb13cis_dconf_db_name }}', after: '^user-db.*' }
@@ -218,7 +224,7 @@
         path: "{{ item }}"
         owner: root
         group: root
-        mode: 'u+x,go-w'
+        mode: 'u=rwx,go=rx'
         state: directory
       loop:
         - "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d"
@@ -289,7 +295,7 @@
         path: "{{ item }}"
         owner: root
         group: root
-        mode: 'u+x,go-w'
+        mode: 'u=rwx,go=rx'
         state: directory
       loop:
         - "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d"
@@ -360,7 +366,7 @@
         path: "{{ item }}"
         owner: root
         group: root
-        mode: 'u+x,go-w'
+        mode: 'u=rwx,go=rx'
         state: directory
       loop:
         - "/etc/dconf/db/{{ deb13cis_dconf_db_name }}.d"

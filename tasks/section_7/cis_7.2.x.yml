@@ -291,14 +291,23 @@
     - users
     - rule_7.2.9
   block:
+    - name: "7.2.9 | AUDIT | Ensure local interactive user home directories are configured | Discover interactive users"
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk -F: 'NR == FNR { if ($0 ~ /^\// && $0 !~ /\/nologin$/) l_shells[$0] = 1; next } ($7 in l_shells) && $6 != "" && $6 != "/" { print $1 }' /etc/shells /etc/passwd
+      args:
+        executable: "{{ deb13cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      register: discovered_interactive_users
+
     - name: "7.2.9 | PATCH | Ensure local interactive user home directories are configured | Create dir if absent" # noqa risky-file-permissions
-      when: item.id in prelim_interactive_users | map(attribute='username') | list
       ansible.builtin.file:
         path: "{{ item.dir }}"
         state: directory
         owner: "{{ item.id }}"
         group: "{{ item.gid }}"
-      loop: "{{ prelim_captured_passwd_data | selectattr('uid', '>=', prelim_min_int_uid | int) | selectattr('uid', '<=', prelim_max_int_uid | int) | list }}"
+      loop: "{{ prelim_captured_passwd_data | selectattr('id', 'in', discovered_interactive_users.stdout_lines) | list }}"
       loop_control:
         label: "{{ item.id }}"
 
@@ -306,7 +315,7 @@
       ansible.builtin.stat:
         path: "{{ item }}"
         follow: true
-      loop: "{{ prelim_interactive_users | map(attribute='home') | list }}"
+      loop: "{{ prelim_captured_passwd_data | selectattr('id', 'in', discovered_interactive_users.stdout_lines) | map(attribute='dir') | unique | list }}"
       register: discovered_interactive_homes
 
     - name: "7.2.9 | PATCH | Ensure local interactive user home directories are configured | Remove excessive permissions"
@@ -327,7 +336,7 @@
         etype: group
         permissions: rx
         state: present
-      loop: "{{ discovered_interactive_homes.results | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
+      loop: "{{ discovered_interactive_homes.results | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | reject('equalto', '/root') | list }}"
 
     - name: "7.2.9 | PATCH | Ensure local interactive user home directories are configured | Set other ACL"
       when:
@@ -339,7 +348,7 @@
         etype: other
         permissions: 0
         state: present
-      loop: "{{ discovered_interactive_homes.results | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
+      loop: "{{ discovered_interactive_homes.results | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | reject('equalto', '/root') | list }}"
 
 - name: "7.2.10 | AUDIT | Ensure local interactive user dot files access is configured | Discover interactive user homes"
   when:

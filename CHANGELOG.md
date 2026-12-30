@@ -12,6 +12,8 @@
 - deb13cis_sugroup_members added, accounts kept in the su group (addresses https://github.com/ansible-lockdown/RHEL10-CIS/issues/137) - Thank you @skullbringer
 - 1.7.1 - 1.7.3: dconf profile lines matched by whole database name
 - 1.5.10: hard core lines after a blank line commented out
+- 1.7.1, 1.7.2: settings applied to the login screen through the Debian-gdm dconf profile
+- 1.7.1 - 1.7.5: dconf profiles and database readable by all users
 - 1.7.7: WaylandEnable set in /etc/gdm3/daemon.conf, the file Debian GDM reads
 - 2.4.1.9, 2.4.2.1: cron.deny and at.deny permissions set, files no longer deleted
 - 2.4.2.1: at.allow and at.deny group daemon
@@ -29,6 +31,7 @@
 - 7.1.4: permissions tag spelling corrected
 - 7.1.5 - 7.1.8: group shadow (addresses https://github.com/ansible-lockdown/UBUNTU22-CIS/issues/361) - Thank you @dderemiah
 - 7.1.8: missing /etc/gshadow- accepted
+- 7.2.9: interactive users read from the shells in /etc/shells, root included
 - 7.1.11, 7.1.12: docker storage skipped
 - 7.1.12: owner and group fixed separately, subuid and subgid ranges skipped
 - 5.2.1: sudo-rs installed by default (deb13cis_sudo_package), classic sudo kept alongside

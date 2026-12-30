@@ -224,6 +224,14 @@
   ansible.builtin.command: dconf update
   changed_when: true
 
+- name: Set dconf database permissions
+  ansible.builtin.file:
+    path: "/etc/dconf/db/{{ deb13cis_dconf_db_name }}"
+    owner: root
+    group: root
+    mode: 'u=rw,go=r'
+  listen: Update dconf
+
 - name: Update-grub
   when: not system_is_container
   ansible.builtin.command: "update-grub"
