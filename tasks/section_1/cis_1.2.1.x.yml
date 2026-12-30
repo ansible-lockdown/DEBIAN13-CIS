@@ -133,7 +133,7 @@
     path: /etc/apt/trusted.gpg.d
     owner: root
     group: root
-    mode: 'u=rwx,go=rx'
+    mode: 'go-w'
 
 - name: "1.2.1.5 | PATCH | Ensure access to /etc/apt/auth.conf.d directory is configured"
   when: deb13cis_rule_1_2_1_5
@@ -147,7 +147,7 @@
     path: /etc/apt/auth.conf.d
     owner: root
     group: root
-    mode: 'u=rwx,go=rx'
+    mode: 'go-w'
 
 - name: "1.2.1.6 | PATCH | Ensure access to files in the /etc/apt/auth.conf.d/ directory is configured"
   when: deb13cis_rule_1_2_1_6
@@ -184,7 +184,7 @@
     path: '/usr/share/keyrings'
     owner: root
     group: root
-    mode: 'u=rwx,go=rx'
+    mode: 'go-w'
 
 - name: "1.2.1.8 | PATCH | Ensure access to /etc/apt/sources.list.d directory is configured"
   when: deb13cis_rule_1_2_1_8
@@ -198,7 +198,7 @@
     path: /etc/apt/sources.list.d
     owner: root
     group: root
-    mode: 'u=rwx,go=rx'
+    mode: 'go-w'
 
 - name: "1.2.1.9 | PATCH | Ensure access to files in /etc/apt/sources.list.d are configured"
   when: deb13cis_rule_1_2_1_9

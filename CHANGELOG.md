@@ -13,7 +13,6 @@
 - 1.7.1 - 1.7.3: dconf profile lines matched by whole database name
 - 1.5.10: hard core lines after a blank line commented out
 - 1.7.1, 1.7.2: settings applied to the login screen through the Debian-gdm dconf profile
-- 1.7.1 - 1.7.5: dconf profiles and database readable by all users
 - 1.7.7: WaylandEnable set in /etc/gdm3/daemon.conf, the file Debian GDM reads
 - 2.4.1.9, 2.4.2.1: cron.deny and at.deny permissions set, files no longer deleted
 - 2.4.2.1: at.allow and at.deny group daemon

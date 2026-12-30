@@ -401,7 +401,7 @@
         path: /etc/systemd/coredump.conf.d
         owner: root
         group: root
-        mode: 'u=rwx,go-x'
+        mode: 'u+x,go-wx'
         state: directory
 
     - name: "1.5.11 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | add coredump conf"
@@ -431,7 +431,7 @@
         path: /etc/systemd/coredump.conf.d
         owner: root
         group: root
-        mode: 'u=rwx,go-x'
+        mode: 'u+x,go-wx'
         state: directory
 
     - name: "1.5.12 | PATCH | Ensure systemd-coredump Storage is configured | coredump.conf"
