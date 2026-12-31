@@ -119,6 +119,7 @@
 
 - name: "Gather the package facts"
   tags: always
+  no_log: "{{ deb13cis_package_facts_no_log }}"
   ansible.builtin.package_facts:
     manager: auto
 
@@ -200,7 +201,7 @@
         state: directory
         owner: root
         group: root
-        mode: 'u=rwx,go=rx'
+        mode: 'go-w'
 
     - name: Create ansible facts file and levels applied if audit facts not present
       ansible.builtin.template:
@@ -208,7 +209,7 @@
         dest: "{{ ansible_facts_path }}/compliance_facts.fact"
         owner: root
         group: root
-        mode: 'u-x,go=r'
+        mode: 'u-x,go-wx'
 
 - name: Fetch audit files
   when:

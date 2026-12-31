@@ -79,7 +79,7 @@
     - deb13cis_rule_5_3_2_4
     - deb13cis_disruption_high
     - deb13cis_pam_create_pwhistory_files
-    - deb13cis_pam_auth_pwquality
+    - deb13cis_pam_auth_pwhistory
   tags:
     - level1-server
     - level1-workstation

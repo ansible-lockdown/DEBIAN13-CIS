@@ -97,12 +97,17 @@ post_audit_outfile: "{{ audit_log_dir }}/{{ ansible_facts['hostname'] }}-{{ benc
 
 ### Audit binary settings ###
 audit_bin_version:
-  release: v0.24.0
-  AMD64_checksum: 'sha256:2ac96a55b58330a33570fd808c5269583690c55c985cf6dc595f5de17c76e269'
-  ARM64_checksum: 'sha256:d0dc19942dae53e3c4d92985eca79eed80e6dcff3f802a7afea11d670e871a91'
+  release: v0.25.0
+  AMD64_checksum: 'sha256:3dbd07f7aabd39d9520aa24d161496edd41ddd9fab35f34462d0cf5e840b6c88'
+  ARM64_checksum: 'sha256:d81d14df3c2a4410568b4bc55c3f96e03a177cc04fccb82f4ceeaccf89190e72'
+  PPC64LE_checksum: 'sha256:8917c78fb8d820451ac3e6137ffea0ec4f1ae7cf5df6511106c0ce85064ba3ec'
+  S390X_checksum: 'sha256:e8e0ec6f486d86becb5ef2292fa244707b76c3bbfbf814c6083e5b8aaae8927b'
 audit_bin_path: /usr/local/bin/
 audit_bin: "{{ audit_bin_path }}syver"
 audit_format: json
+
+# System type recorded in the audit: Server (default) or Workstation (run_audit.sh -w)
+audit_system_type: Server
 
 audit_vars_path: "{{ audit_conf_dir }}/vars/{{ ansible_facts['hostname'] }}.yml"
 audit_results: |

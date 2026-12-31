@@ -3,6 +3,36 @@
 ## CIS Benchmark 1.1.0
 ## December 2026 - QA fixes
 
+- audit vars exported from live variables, all deb13cis_ overrides reach the audit
+- audit_only without run_audit renders the audit vars file
+- shared audit tasks synced from Common
+- audit_system_type Workstation passed to the audit
+- audit binary syver v0.25.0, ppc64le and s390x checksums added
+- deb13cis_package_facts_no_log added, default false (addresses https://github.com/ansible-lockdown/RHEL10-CIS/issues/140) - Thank you @PascalKont
+- deb13cis_sugroup_members added, accounts kept in the su group (addresses https://github.com/ansible-lockdown/RHEL10-CIS/issues/137) - Thank you @skullbringer
+- 1.7.1 - 1.7.3: dconf profile lines matched by whole database name
+- 1.5.10: hard core lines after a blank line commented out
+- 1.7.1, 1.7.2: settings applied to the login screen through the Debian-gdm dconf profile
+- 1.7.7: WaylandEnable set in /etc/gdm3/daemon.conf, the file Debian GDM reads
+- 2.4.1.9, 2.4.2.1: cron.deny and at.deny permissions set, files no longer deleted
+- 2.4.2.1: at.allow and at.deny group daemon
+- 3.3.1.13: Red Hat sysctl path removed
+- prelim: first UID_MIN and UID_MAX line used
+- 5.2.2, 5.2.3: other options on a sudo Defaults line kept
+- 5.2.4: excluded users with continuation lines or user lists handled
+- 5.2.6: compliant lower timestamp_timeout kept
+- 5.3.2.4: deb13cis_pam_auth_pwhistory added, no longer tied to deb13cis_pam_auth_pwquality
+- 5.3.3.3.1 - 5.3.3.3.3: duplicate pwhistory.conf settings commented out
+- 5.3.3.3.1 - 5.3.3.3.3: warning shown when the pwhistory profile is missing
+- 5.4.1.6: only accounts with a password hash expired
+- 6.1.1.1.5 - 6.1.1.1.7: journald.conf settings after a blank line commented out
+- 6.1.2.5: remote log port, protocol, retry count and queue size applied
+- 7.1.4: permissions tag spelling corrected
+- 7.1.5 - 7.1.8: group shadow (addresses https://github.com/ansible-lockdown/UBUNTU22-CIS/issues/361) - Thank you @dderemiah
+- 7.1.8: missing /etc/gshadow- accepted
+- 7.2.9: interactive users read from the shells in /etc/shells, root included
+- 7.1.11, 7.1.12: docker storage skipped
+- 7.1.12: owner and group fixed separately, subuid and subgid ranges skipped
 - 5.2.1: sudo-rs installed by default (deb13cis_sudo_package), classic sudo kept alongside
 - 5.2.1: libsss-sudo and sssd installed only when deb13cis_sudo_sssd is true
 - 5.2.3: sudo-rs events logged through syslog, sudoers logfile entry commented out
@@ -25,6 +55,7 @@
 - check mode: audit runs skipped, audit_only stops the host
 - post tasks: ufw sysctl alignment no longer runs on unrelated tags
 - ci: aws-actions/configure-aws-credentials 6.3.3
+- ci: add-to-project action pinned to v2.0.1
 - pre-commit: ansible-lint v26.11.1
 - ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
 - ci: first-interaction welcome job removed

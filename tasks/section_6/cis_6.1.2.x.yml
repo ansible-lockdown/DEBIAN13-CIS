@@ -147,8 +147,8 @@
   ansible.builtin.blockinfile:
     path: /etc/rsyslog.conf
     block: |
-      ##Enable sending of logs over TCP add the following line:
-      *.* @@{{ deb13cis_remote_log_host }}
+      ## Send logs to the remote log host
+      *.* action(type="omfwd" target="{{ deb13cis_remote_log_host }}" port="{{ deb13cis_remote_log_port }}" protocol="{{ deb13cis_remote_log_protocol }}" action.resumeRetryCount="{{ deb13cis_remote_log_retrycount }}" queue.type="LinkedList" queue.size="{{ deb13cis_remote_log_queuesize }}")
     insertafter: EOF
   notify: Restart syslog service
 

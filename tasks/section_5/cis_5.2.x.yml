@@ -31,7 +31,7 @@
     - name: "5.2.2 | PATCH | Ensure sudo commands use pty | Set use_pty"
       ansible.builtin.lineinfile:
         path: /etc/sudoers
-        regexp: '^Defaults\s+use_pty'
+        regexp: '^\s*Defaults\s+use_pty\s*$'
         line: Defaults use_pty
         validate: '/usr/sbin/visudo -cf %s'
 
@@ -73,7 +73,7 @@
       when: deb13cis_sudo_package != 'sudo-rs'
       ansible.builtin.lineinfile:
         path: /etc/sudoers
-        regexp: ^Defaults\s*logfile=
+        regexp: '^\s*Defaults\s+logfile\s*=\s*[^,]+$'
         line: Defaults logfile="{{ deb13cis_sudolog_location }}"
         validate: '/usr/sbin/visudo -cf %s'
 
@@ -81,9 +81,20 @@
       when: deb13cis_sudo_package == 'sudo-rs'
       ansible.builtin.replace:
         path: /etc/sudoers
-        regexp: '^(Defaults[ \t]+logfile=)'
+        regexp: '^([ \t]*Defaults[ \t]+logfile[ \t]*=[ \t]*(?:"[^"\n]*"|[^,"\s]+)[ \t]*)$'
         replace: '# \1'
         validate: '/usr/sbin/visudo -cf %s'
+
+    - name: "5.2.3 | PATCH | Ensure sudo log file exists | Remove logfile from lines with other options"
+      when: deb13cis_sudo_package == 'sudo-rs'
+      ansible.builtin.replace:
+        path: /etc/sudoers
+        regexp: "{{ item }}"
+        replace: '\1'
+        validate: '/usr/sbin/visudo -cf %s'
+      loop:
+        - '^([ \t]*Defaults[ \t]+)logfile[ \t]*=[ \t]*(?:"[^"\n]*"|[^,"\s]+)[ \t]*,[ \t]*'
+        - '^([ \t]*Defaults[ \t]+[^#\n]*?)[ \t]*,[ \t]*logfile[ \t]*=[ \t]*(?:"[^"\n]*"|[^,"\s]+)'
 
     - name: "5.2.3 | PATCH | Ensure sudo log file exists | Route sudo events to the log file with rsyslog"
       when:
@@ -150,7 +161,7 @@
       when: discovered_sudoers_nopasswd.stdout | length > 0
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^([ \t]*(?:#{% if deb13cis_sudoers_exclude_nopasswd_list | length > 0 %}|(?:{{ deb13cis_sudoers_exclude_nopasswd_list | map("regex_escape") | join("|") }})[ \t]{% endif %})[^\n]*)|\bNO(PASSWD)\b'
+        regexp: '^([ \t]*(?:#{% if deb13cis_sudoers_exclude_nopasswd_list | length > 0 %}|(?:{{ deb13cis_sudoers_exclude_nopasswd_list | map("regex_escape") | join("|") }})[ \t,]{% endif %})(?:[^\n]*\\\n)*[^\n]*)|\bNO(PASSWD)\b'
         replace: '\1\2'
         validate: '/usr/sbin/visudo -cf %s'
       loop: "{{ discovered_sudoers_nopasswd.stdout_lines | unique }}"
@@ -205,7 +216,7 @@
     - name: "5.2.6 | AUDIT | Ensure sudo timestamp_timeout is configured | Get files with timeout set"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -isE '^\s*Defaults.*timestamp_timeout' /etc/sudoers /etc/sudoers.d/* | cut -d":" -f1 | sort -u
+        grep -PHos -- '^\h*Defaults.*\btimestamp_timeout\h*=\h*\K-?\d+(\.\d+)?' /etc/sudoers /etc/sudoers.d/* | sort -u
       args:
         executable: "{{ deb13cis_shell_executable }}"
       changed_when: false
@@ -222,10 +233,10 @@
         validate: '/usr/sbin/visudo -cf %s'
 
     - name: "5.2.6 | PATCH | Ensure sudo timestamp_timeout is configured | Set value if has results"
-      when: discovered_sudo_timeout_files.stdout | length > 0
+      when: item.split(':')[1] | float < 0 or item.split(':')[1] | float > deb13cis_sudo_timestamp_timeout | float
       ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: 'timestamp_timeout\s*=\s*-?\d+(\.\d+)?'
+        path: "{{ item.split(':')[0] }}"
+        regexp: '\btimestamp_timeout\s*=\s*{{ item.split(":")[1] | regex_escape }}(?![\d.])'
         replace: "timestamp_timeout={{ deb13cis_sudo_timestamp_timeout }}"
         validate: '/usr/sbin/visudo -cf %s'
       loop: "{{ discovered_sudo_timeout_files.stdout_lines }}"
@@ -247,11 +258,11 @@
         name: "{{ deb13cis_sugroup }}"
         state: present
 
-    - name: "5.2.7 | PATCH | Ensure access to the su command is restricted | remove users from group"
+    - name: "5.2.7 | PATCH | Ensure access to the su command is restricted | Set group members"
       ansible.builtin.lineinfile:
         path: /etc/group
         regexp: '^{{ deb13cis_sugroup }}(:.:.*:).*$'
-        line: '{{ deb13cis_sugroup }}\g<1>'
+        line: '{{ deb13cis_sugroup }}\g<1>{{ deb13cis_sugroup_members | join(",") }}'
         backrefs: true
 
     - name: "5.2.7 | PATCH | Ensure access to the su command is restricted | Setting pam_wheel to use_uid"

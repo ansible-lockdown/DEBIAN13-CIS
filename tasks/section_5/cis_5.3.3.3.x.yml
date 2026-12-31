@@ -20,6 +20,63 @@
     path: "/{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }}"
   register: discovered_pam_pwhistory_profile
 
+- name: "5.3.3.3.1/2/3 | WARN | Ensure pam_pwhistory module is configured | pam-configs profile missing"
+  when:
+    - deb13cis_rule_5_3_3_3_1 or
+      deb13cis_rule_5_3_3_3_2 or
+      deb13cis_rule_5_3_3_3_3
+    - deb13cis_disruption_high
+    - not discovered_pam_pwhistory_profile.stat.exists
+    - not (ansible_check_mode and deb13cis_rule_5_3_2_4 and deb13cis_pam_create_pwhistory_files and deb13cis_pam_auth_pwhistory)
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - audit
+    - rule_5.3.3.3.1
+    - rule_5.3.3.3.2
+    - rule_5.3.3.3.3
+    - pam
+    - NIST800-53R5_IA-5
+  block:
+    - name: "5.3.3.3.1/2/3 | WARN | Ensure pam_pwhistory module is configured | Message out profile missing"
+      ansible.builtin.debug:
+        msg: "Warning!! /{{ deb13cis_pam_confd_dir }}{{ deb13cis_pam_pwhistory_file }} does not exist, password history settings have not been applied. Enable 5.3.2.4 with deb13cis_pam_create_pwhistory_files and deb13cis_pam_auth_pwhistory, or set deb13cis_pam_pwhistory_file to an existing profile"
+
+    - name: "5.3.3.3.1/2/3 | WARN | Ensure pam_pwhistory module is configured | Warn count"
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: '5.3.3.3.1/2/3'
+
+- name: "5.3.3.3.1/2/3 | PATCH | Comment out pwhistory.conf settings, the pam-configs profile sets them"
+  when:
+    - item.rule
+    - deb13cis_disruption_high
+    - discovered_pam_pwhistory_profile.stat.exists
+  tags:
+    - level1-server
+    - level1-workstation
+    - automated
+    - patch
+    - rule_5.3.3.3.1
+    - rule_5.3.3.3.2
+    - rule_5.3.3.3.3
+    - pam
+    - NIST800-53R5_IA-5
+  ansible.builtin.replace:
+    path: /etc/security/pwhistory.conf
+    regexp: '^([ \t]*{{ item.setting }}\b.*)$'
+    replace: '# \1'
+  failed_when:
+    - discovered_pwhistory_conf.failed
+    - discovered_pwhistory_conf.rc | default(0) != 257
+  register: discovered_pwhistory_conf
+  loop:
+    - { setting: 'remember', rule: "{{ deb13cis_rule_5_3_3_3_1 }}" }
+    - { setting: 'enforce_for_root', rule: "{{ deb13cis_rule_5_3_3_3_2 }}" }
+    - { setting: 'use_authtok', rule: "{{ deb13cis_rule_5_3_3_3_3 }}" }
+
 - name: "5.3.3.3.1 | PATCH | Ensure password history remember is configured"
   when:
     - deb13cis_rule_5_3_3_3_1

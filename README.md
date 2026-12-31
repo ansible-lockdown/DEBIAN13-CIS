@@ -90,7 +90,7 @@ Review your overrides before upgrading. Full detail is in the [Changelog](./CHAN
 - 21 controls added, including the apt repository settings 1.2.1.10-1.2.1.15 and banner file access 1.6.7-1.6.12.
 - The 6.1.1.2 journal-upload subsection is removed, with its variables and handler.
 - `deb13cis_sshd_banner_file` added, used by 1.6.5, 1.6.10 and 5.1.6.
-- The audit binary is syver v0.24.0; the audit content needs syver 0.22.0 or later.
+- The audit binary is syver v0.25.0; the audit content needs syver 0.22.0 or later.
 - `deb13cis_sshd_kex_algorithms` is replaced by `deb13cis_sshd_kex_weak_algorithms` (5.1.13); KexAlgorithms is set in `deb13cis_sshd_kex_dropin_file`.
 - Kernel audit parameters (6.2.1.3, 6.2.1.4) are appended in `/etc/default/grub.d/40-custom.cfg`; dconf keyfiles (1.7.x) use the benchmark's 60-* names.
 - `sudo-rs` is installed by default (`deb13cis_sudo_package`). `libsss-sudo` is no longer installed unless `deb13cis_sudo_sssd: true`.
